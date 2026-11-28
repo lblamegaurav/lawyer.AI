@@ -30,7 +30,7 @@ import {
   type ValidatedCaseAttachment,
 } from "@/lib/security/file-validation";
 import { extractDocumentText } from "@/lib/ai/document-extractor";
-import { generateGeminiText, isGeminiConfigured } from "@/lib/ai/gemini";
+import { generateGeminiText } from "@/lib/ai/gemini";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { CreateUserCaseInput } from "@/lib/validation/user";
 
@@ -514,17 +514,7 @@ export async function createClientUserCase(params: {
     client_user_id: clientUser.id,
     vakalatnama_status: "Not Filed",
     scratchpad: "",
-    ai_messages: [
-      {
-        id: crypto.randomUUID(),
-        role: "assistant",
-        content:
-          `New client inquiry ${caseRef} submitted by ${clientDisplayName}. ` +
-          `${input.description}`,
-        citations: initialDocsToCreate.map((d) => d.title),
-        createdAt: nowIso,
-      },
-    ],
+    ai_messages: [],
     client_messages: [
       {
         id: crypto.randomUUID(),
@@ -1232,115 +1222,111 @@ async function maybeAskGeminiForClient(params: {
   docRecord: ClientCaseDocumentSummary | null;
   history: ClientAiMessage[];
 }): Promise<string | null> {
-  if (process.env.VITEST === "true" || !isGeminiConfigured()) {
+  if (process.env.VITEST === "true") {
     return null;
   }
 
-  try {
-    const contextParts: string[] = [];
-    if (params.caseRecord) {
-      const qaText = params.caseRecord.answers
-        .map((qa, i) => `Q${i + 1}: ${qa.question} -> ${qa.answer}`)
-        .join("\n");
+  const contextParts: string[] = [];
+  if (params.caseRecord) {
+    const qaText = params.caseRecord.answers
+      .map((qa, i) => `Q${i + 1}: ${qa.question} -> ${qa.answer}`)
+      .join("\n");
+    contextParts.push(
+      `CASE (${params.caseRecord.caseRef}): ${params.caseRecord.title} (${params.caseRecord.category} · ${params.caseRecord.courtLevel})\n` +
+        `Description: ${params.caseRecord.description}` +
+        (qaText ? `\nIntake Q&A:\n${qaText}` : "")
+    );
+
+    if (params.caseRecord.hearings.length > 0) {
       contextParts.push(
-        `CASE (${params.caseRecord.caseRef}): ${params.caseRecord.title} (${params.caseRecord.category} · ${params.caseRecord.courtLevel})\n` +
-          `Description: ${params.caseRecord.description}` +
-          (qaText ? `\nIntake Q&A:\n${qaText}` : "")
+        "HEARINGS:\n" +
+          params.caseRecord.hearings
+            .map(
+              (h) =>
+                `- ${h.date} ${h.time} | ${h.courtRoom} | Bench: ${h.bench} | Stage: ${h.stage} (${h.status})`
+            )
+            .join("\n")
       );
-
-      if (params.caseRecord.hearings.length > 0) {
-        contextParts.push(
-          "HEARINGS:\n" +
-            params.caseRecord.hearings
-              .map(
-                (h) =>
-                  `- ${h.date} ${h.time} | ${h.courtRoom} | Bench: ${h.bench} | Stage: ${h.stage} (${h.status})`
-              )
-              .join("\n")
-        );
-      }
-
-      if (params.caseRecord.results.length > 0) {
-        contextParts.push(
-          "COURT ORDERS & RESULTS:\n" +
-            params.caseRecord.results
-              .map(
-                (r) =>
-                  `- ${r.orderDate} | ${r.orderTitle} (${r.outcome}) | ${r.courtName}\n  Summary: ${r.summary}\n  Operative Order: ${r.operativeOrder}`
-              )
-              .join("\n")
-        );
-      }
-
-      if (params.caseRecord.appointments.length > 0) {
-        contextParts.push(
-          "APPOINTMENTS:\n" +
-            params.caseRecord.appointments
-              .map((a) => `- ${a.date} ${a.timeSlot} | ${a.title} (${a.mode}) [${a.status}]`)
-              .join("\n")
-        );
-      }
-
-      if (params.caseRecord.records.length > 0) {
-        contextParts.push(
-          "CASE RECORDS:\n" +
-            params.caseRecord.records
-              .map((r) => `- [${r.category}] ${r.title} (${r.referenceNo}, ${r.filingDate}): ${r.notes}`)
-              .join("\n")
-        );
-      }
-
-      const activeDirectMsgs = params.caseRecord.messages.filter(
-        (m) => !m.deletedForEveryone && !m.deletedForClient
-      );
-      if (activeDirectMsgs.length > 0) {
-        contextParts.push(
-          "DIRECT CLIENT–ADVOCATE MESSAGES:\n" +
-            activeDirectMsgs
-              .map(
-                (m) =>
-                  `[${m.createdAt.slice(0, 16)}] ${m.sender === "client" ? "Client" : m.senderName}: ${m.body}` +
-                  (m.attachmentTitle ? ` (File: ${m.attachmentTitle})` : "")
-              )
-              .join("\n")
-        );
-      }
     }
 
-    if (params.docRecord) {
+    if (params.caseRecord.results.length > 0) {
       contextParts.push(
-        `FOCUSED UPLOADED DOCUMENT (${params.docRecord.title}):\n${params.docRecord.contentText}`
+        "COURT ORDERS & RESULTS:\n" +
+          params.caseRecord.results
+            .map(
+              (r) =>
+                `- ${r.orderDate} | ${r.orderTitle} (${r.outcome}) | ${r.courtName}\n  Summary: ${r.summary}\n  Operative Order: ${r.operativeOrder}`
+            )
+            .join("\n")
       );
-    } else if (params.caseRecord && params.caseRecord.documents.length > 0) {
-      const allDocsText = params.caseRecord.documents
-        .map((d) => `=== FILE: ${d.title} ===\n${d.contentText}`)
-        .join("\n\n");
-      contextParts.push(`ALL CLIENT CASE DOCUMENTS:\n${allDocsText}`);
     }
 
-    const historyText = params.history
-      .slice(-25)
-      .map((m) => `${m.role === "user" ? "Client" : "Assistant"}: ${m.content}`)
+    if (params.caseRecord.appointments.length > 0) {
+      contextParts.push(
+        "APPOINTMENTS:\n" +
+          params.caseRecord.appointments
+            .map((a) => `- ${a.date} ${a.timeSlot} | ${a.title} (${a.mode}) [${a.status}]`)
+            .join("\n")
+      );
+    }
+
+    if (params.caseRecord.records.length > 0) {
+      contextParts.push(
+        "CASE RECORDS:\n" +
+          params.caseRecord.records
+            .map((r) => `- [${r.category}] ${r.title} (${r.referenceNo}, ${r.filingDate}): ${r.notes}`)
+            .join("\n")
+      );
+    }
+
+    const activeDirectMsgs = params.caseRecord.messages.filter(
+      (m) => !m.deletedForEveryone && !m.deletedForClient
+    );
+    if (activeDirectMsgs.length > 0) {
+      contextParts.push(
+        "DIRECT CLIENT–ADVOCATE MESSAGES:\n" +
+          activeDirectMsgs
+            .map(
+              (m) =>
+                `[${m.createdAt.slice(0, 16)}] ${m.sender === "client" ? "Client" : m.senderName}: ${m.body}` +
+                (m.attachmentTitle ? ` (File: ${m.attachmentTitle})` : "")
+            )
+            .join("\n")
+      );
+    }
+  }
+
+  if (params.docRecord) {
+    contextParts.push(
+      `FOCUSED UPLOADED DOCUMENT (${params.docRecord.title}):\n${params.docRecord.contentText}`
+    );
+  } else if (params.caseRecord && params.caseRecord.documents.length > 0) {
+    const allDocsText = params.caseRecord.documents
+      .map((d) => `=== FILE: ${d.title} ===\n${d.contentText}`)
       .join("\n\n");
+    contextParts.push(`ALL CLIENT CASE DOCUMENTS:\n${allDocsText}`);
+  }
 
-    const prompt = `You are LexVerify Client Assistant, helping clients in India understand their legal matter thoroughly and clearly.
+  const historyText = params.history
+    .slice(-25)
+    .map((m) => `${m.role === "user" ? "Client" : "Assistant"}: ${m.content}`)
+    .join("\n\n");
 
-STRICT RULES:
-1. Explain concepts in clear, structured, plain language without unnecessary legal jargon or arbitrary word limits—give complete, thorough answers covering all relevant documents, dates, hearings, and orders.
-2. Prioritize Indian law when relevant.
-3. You provide informational clarity, NOT formal legal advice—recommend confirming major decisions with their assigned advocate.
-4. Rely ONLY on supplied non-private facts, documents, hearings, and court results. Never speculate or fabricate facts.
+  const prompt = `You are Lore AI, a helpful conversational legal assistant for clients in India.
+
+INSTRUCTIONS:
+- Chat naturally, directly, and helpfully with the client—match the tone of what they just said without forced canned boilerplate or repetitive headers.
+- Explain Indian legal concepts, uploaded documents, direct lawyer messages, hearings, and court orders in plain, clear language with NO artificial length limits.
+- Provide informational clarity (not formal legal representation), advising the client to confirm final strategy with their assigned advocate.
+- Base any case-specific statements strictly on the supplied non-private case context below. Never invent facts, statutes, or rulings.
 
 ${contextParts.length > 0 ? `=== CASE CONTEXT ===\n${contextParts.join("\n\n")}\n\n` : ""}=== PREVIOUS MESSAGES ===
 ${historyText || "None"}
 
-=== CLIENT QUESTION ===
+=== CLIENT MESSAGE ===
 ${params.question}`;
 
-    return await generateGeminiText(prompt, 60000);
-  } catch {
-    return null;
-  }
+  return await generateGeminiText(prompt, 60000);
 }
 
 export async function runClientAskAi(params: {

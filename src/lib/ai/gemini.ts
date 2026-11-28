@@ -4,12 +4,15 @@ let cachedClient: GoogleGenAI | null = null;
 let cachedApiKey: string | null = null;
 
 const DEFAULT_MODEL_CANDIDATES = [
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
+  "gemini-3.8-flash",
+  "gemma-4-26b-a4b-it",
+  "gemma-4-31b-it",
+  "gemini-3.6-flash",
+  "gemini-3.7-flash",
 ] as const;
 
 export function getGeminiModel(): string {
-  return process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+  return process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash";
 }
 
 function getModelCandidates(): string[] {
@@ -46,7 +49,11 @@ function isRetryableModelError(err: unknown): boolean {
     msg.includes("404") ||
     msg.includes("not found") ||
     msg.includes("503") ||
-    msg.includes("unavailable")
+    msg.includes("unavailable") ||
+    msg.includes("high demand") ||
+    msg.includes("fetch failed") ||
+    msg.includes("timed out") ||
+    msg.includes("timeout")
   );
 }
 
@@ -62,26 +69,23 @@ async function generateWithCandidateModels(params: {
             };
           }
       >;
-  timeoutMs: number;
-  maxOutputTokens?: number;
+  perModelTimeoutMs?: number;
 }): Promise<string> {
   const ai = getGeminiClient();
   const candidates = getModelCandidates();
+  const perAttemptMs = params.perModelTimeoutMs ?? 22000;
   let lastError: unknown = null;
 
   for (const model of candidates) {
     try {
       const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("Request timed out.")), params.timeoutMs)
+        setTimeout(() => reject(new Error("Request timed out.")), perAttemptMs)
       );
 
       const response = await Promise.race([
         ai.models.generateContent({
           model,
           contents: params.contents,
-          config: {
-            maxOutputTokens: params.maxOutputTokens ?? 8192,
-          },
         }),
         timeoutPromise,
       ]);
@@ -104,12 +108,11 @@ async function generateWithCandidateModels(params: {
 
 export async function generateGeminiText(
   contents: string,
-  timeoutMs = 60000
+  perModelTimeoutMs = 25000
 ): Promise<string> {
   return generateWithCandidateModels({
     contents,
-    timeoutMs,
-    maxOutputTokens: 8192,
+    perModelTimeoutMs: Math.min(perModelTimeoutMs, 30000),
   });
 }
 
@@ -128,8 +131,7 @@ export async function extractDocumentWithGemini(params: {
       },
       "Transcribe and extract all visible text, dates, party names, amounts, clauses, and key particulars from this legal document cleanly and completely without omission. Do not invent any text that is not present.",
     ],
-    timeoutMs: params.timeoutMs ?? 60000,
-    maxOutputTokens: 8192,
+    perModelTimeoutMs: params.timeoutMs ?? 30000,
   });
 }
 
@@ -147,7 +149,10 @@ export async function extractImageTextWithGemini(params: {
 
 export function formatGeminiError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
-  const sanitized = msg.replace(/AIza[0-9A-Za-z_-]{10,}|AQ\.[0-9A-Za-z._-]{10,}/g, "[REDACTED_KEY]");
+  const sanitized = msg.replace(
+    /AIza[0-9A-Za-z_-]{10,}|AQ\.[0-9A-Za-z._-]{10,}/g,
+    "[REDACTED_KEY]"
+  );
   const lower = sanitized.toLowerCase();
   if (
     lower.includes("api_key") ||

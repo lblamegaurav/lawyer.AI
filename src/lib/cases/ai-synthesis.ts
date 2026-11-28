@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import type { CaseShowcaseRecord } from "@/lib/auth/lawyer-session";
 import { generateGeminiText, isGeminiConfigured } from "@/lib/ai/gemini";
 import type { CaseDocumentRecord, CaseWorkspaceState } from "@/lib/cases/types";
@@ -164,7 +163,6 @@ ${contextText}`;
   }
 
   const nowIso = new Date().toISOString();
-  const citations = documents.map((d) => d.title);
 
   if (!isSupabaseConfigured()) {
     await mutateLocalDb((db) => {
@@ -176,56 +174,17 @@ ${contextText}`;
           ws.ai_overview = synthesis;
           ws.ai_overview_updated_at = nowIso;
         }
-        const firstAssistant = ws.ai_messages.find((m) => m.role === "assistant");
-        if (firstAssistant && ws.ai_messages.length <= 1) {
-          firstAssistant.content = synthesis;
-          firstAssistant.citations = citations;
-          firstAssistant.createdAt = nowIso;
-        } else {
-          ws.ai_messages.push({
-            id: crypto.randomUUID(),
-            role: "assistant",
-            content: `Updated Auto-Synthesis (${documents.length} source document(s)):\n\n${synthesis}`,
-            citations,
-            createdAt: nowIso,
-          });
-        }
         ws.updated_at = nowIso;
       }
     });
   } else {
     const adminClient = createSupabaseAdminClient();
-    const existingMessages = workspace?.ai_messages ?? [];
-    let nextAiMessages = existingMessages;
-    if (existingMessages.length <= 1 && existingMessages[0]?.role === "assistant") {
-      nextAiMessages = [
-        {
-          ...existingMessages[0],
-          content: synthesis,
-          citations,
-          createdAt: nowIso,
-        },
-      ];
-    } else {
-      nextAiMessages = [
-        ...existingMessages,
-        {
-          id: crypto.randomUUID(),
-          role: "assistant",
-          content: `Updated Auto-Synthesis (${documents.length} source document(s)):\n\n${synthesis}`,
-          citations,
-          createdAt: nowIso,
-        },
-      ];
-    }
-
     await adminClient
       .from("case_workspaces")
       .update({
         ai_analysis: synthesis,
         ai_analysis_updated_at: nowIso,
         ...(workspace?.ai_overview ? {} : { ai_overview: synthesis, ai_overview_updated_at: nowIso }),
-        ai_messages: nextAiMessages,
       })
       .eq("case_id", caseId);
   }

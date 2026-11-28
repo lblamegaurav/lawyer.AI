@@ -31,13 +31,6 @@ import type {
 import { PortalHeader } from "@/components/ui/PortalHeader";
 import { formatTabularDate, formatTimeShort } from "@/lib/ui/format";
 
-const CLIENT_AI_CHIPS = [
-  "Summarize all my chat messages, uploaded documents, hearings, and orders",
-  "Explain the latest court order or hearing update",
-  "What documents should I upload or keep ready next?",
-  "What questions should I ask my advocate?",
-] as const;
-
 export function ClientCaseWorkspaceClient({
   user,
   initialCase,
@@ -616,29 +609,9 @@ export function ClientCaseWorkspaceClient({
           ) : (
             <>
               <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-                {aiMessages.length === 0 && (
-                  <div className="space-y-4">
-                    <div className="rounded-xl border border-border-warm bg-surface-white p-4 text-xs text-ink-muted leading-relaxed">
-                      <strong className="text-ink-black">Case AI Guide:</strong>{" "}
-                      Powered by Gemini across all{" "}
-                      <strong>{caseItem.documents.length} uploaded files</strong>,
-                      hearings, and court orders in{" "}
-                      <strong>{caseItem.caseRef}</strong>. Private counsel notes
-                      remain strictly hidden.
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {CLIENT_AI_CHIPS.map((chip) => (
-                        <button
-                          key={chip}
-                          type="button"
-                          onClick={() => void askCaseAi(chip)}
-                          className="rounded-xl border border-border-warm bg-surface-white p-3.5 text-left text-xs font-medium text-ink-black hover:border-ink-brown hover:bg-beige/40 transition-colors"
-                        >
-                          {chip}
-                        </button>
-                      ))}
-                    </div>
+                {aiMessages.length === 0 && !aiLoading && (
+                  <div className="py-10 text-center text-xs text-ink-muted">
+                    Ask Gemini anything about {caseItem.caseRef}, your uploaded documents, direct messages, or court updates.
                   </div>
                 )}
 

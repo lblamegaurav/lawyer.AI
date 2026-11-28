@@ -9,15 +9,6 @@ import type {
 import type { ClientCaseRecord } from "@/lib/user/portal";
 import { PortalHeader } from "@/components/ui/PortalHeader";
 
-const SUGGESTED_QUESTIONS = [
-  "Explain my legal situation.",
-  "What documents should I prepare?",
-  "Summarize my uploaded document simply.",
-  "What should I ask my lawyer?",
-  "What are the possible next steps?",
-  "Explain the legal terms in my case.",
-];
-
 export function UserAskAiClient({
   user,
   cases,
@@ -258,30 +249,10 @@ export function UserAskAiClient({
 
           <div className="flex-1 overflow-y-auto p-6">
             <div className="max-w-3xl mx-auto space-y-5">
-              {messages.length === 0 && (
-                <>
-                  <div className="rounded-xl border border-border-warm bg-beige/50 p-4 text-xs text-ink-brown leading-relaxed">
-                    <strong>Informational Guide:</strong> Answers clarify your uploaded documents and prepare questions for your advocate.
-                  </div>
-
-                  <div>
-                    <div className="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-3">
-                      Suggested Questions
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {SUGGESTED_QUESTIONS.map((q) => (
-                        <button
-                          key={q}
-                          type="button"
-                          onClick={() => void sendMessage(q)}
-                          className="text-left rounded-xl border border-border-warm bg-surface-white p-4 text-xs font-medium text-ink-black hover:border-ink-brown hover:bg-beige/40 transition-colors"
-                        >
-                          {q}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </>
+              {messages.length === 0 && !loading && (
+                <div className="py-12 text-center text-xs text-ink-muted">
+                  Ask Gemini anything in plain language about your legal situation, case context, or uploaded documents.
+                </div>
               )}
 
               {messages.map((m) => (

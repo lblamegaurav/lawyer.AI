@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { formatGeminiError } from "@/lib/ai/gemini";
 import { authorizeActiveLawyerForCase } from "@/lib/cases/route-auth";
 import { runCaseAiConversation } from "@/lib/cases/workspace";
 import { aiPromptSchema } from "@/lib/validation/workspace";
@@ -36,7 +37,7 @@ export async function POST(
     return NextResponse.json(result);
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to generate AI brief." },
+      { error: formatGeminiError(err) },
       { status: 500 }
     );
   }

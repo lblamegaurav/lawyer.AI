@@ -574,50 +574,48 @@ async function maybeGenerateWithGemini(params: {
   history: CaseAiMessage[];
   focusedDocumentName?: string;
 }): Promise<{ content: string; citations: string[] } | null> {
-  if (process.env.VITEST === "true" || !isGeminiConfigured()) {
+  if (process.env.VITEST === "true") {
     return null;
   }
 
-  try {
-    const contextBlock =
-      params.selectedDocs.length > 0
-        ? params.selectedDocs
-            .map(
-              (d) =>
-                `=== FILE: ${d.title} (${d.source_tag}) ===\n${d.content_text}`
-            )
-            .join("\n\n")
-        : "No individual source files checked; rely on Case Summary and Direct Client Chat below.";
+  const contextBlock =
+    params.selectedDocs.length > 0
+      ? params.selectedDocs
+          .map(
+            (d) =>
+              `=== FILE: ${d.title} (${d.source_tag}) ===\n${d.content_text}`
+          )
+          .join("\n\n")
+      : "No individual source files checked.";
 
-    const clientTalkBlock = params.workspace.client_messages
-      .filter((m) => !m.deletedForLawyer && !m.deletedForEveryone)
-      .map((m) => `[${m.sender.toUpperCase()} - ${m.senderName}]: ${m.body}`)
-      .join("\n");
+  const clientTalkBlock = params.workspace.client_messages
+    .filter((m) => !m.deletedForLawyer && !m.deletedForEveryone)
+    .map((m) => `[${m.sender.toUpperCase()} - ${m.senderName}]: ${m.body}`)
+    .join("\n");
 
-    const historyText = params.history
-      .slice(-30)
-      .map((m) => `${m.role === "user" ? "Lawyer" : "Assistant"}: ${m.content}`)
-      .join("\n\n");
+  const historyText = params.history
+    .slice(-30)
+    .map((m) => `${m.role === "user" ? "Lawyer" : "Assistant"}: ${m.content}`)
+    .join("\n\n");
 
-    const qaBlock =
-      params.caseItem.intake_answers && params.caseItem.intake_answers.length > 0
-        ? `\nINTAKE Q&A:\n${params.caseItem.intake_answers
-            .map((qa, i) => `Q${i + 1}: ${qa.question}\nA${i + 1}: ${qa.answer}`)
-            .join("\n")}`
-        : "";
-
-    const focusNote = params.focusedDocumentName
-      ? `\nThe lawyer selected document "${params.focusedDocumentName}" as primary focus.`
+  const qaBlock =
+    params.caseItem.intake_answers && params.caseItem.intake_answers.length > 0
+      ? `\nINTAKE Q&A:\n${params.caseItem.intake_answers
+          .map((qa, i) => `Q${i + 1}: ${qa.question}\nA${i + 1}: ${qa.answer}`)
+          .join("\n")}`
       : "";
 
-    const fullPrompt = `You are LexVerify AI Counsel Assistant inside a verified Indian advocate's workspace.
+  const focusNote = params.focusedDocumentName
+    ? `\nThe advocate currently selected document "${params.focusedDocumentName}" as primary focus.`
+    : "";
 
-STRICT RULES:
-1. Reply naturally, clearly, and thoroughly without artificial word or length limits. If the counsel greets you or asks to summarize all talks/documents, answer directly and helpfully anchored in the case record.
-2. Analyze the complete text of all selected sources and client-lawyer conversations below.
-3. Highlight discrepancies, timelines, statutory obligations, or missing proof clearly.
-4. Do NOT fabricate statutes, dates, or case law.
-5. Cite source filenames cleanly using [Source: ExactFilename] whenever referring to a file.${focusNote}
+  const fullPrompt = `You are Gemini AI inside an Indian advocate's legal workspace.
+
+INSTRUCTIONS:
+- Talk naturally, directly, and conversationally with the advocate—like a sharp legal research colleague in live chat.
+- Do NOT output rigid canned templates or repetitive boilerplate headers. Match the tone of the advocate's message (whether it's a casual greeting, quick follow-up, request to summarize client talks, or deep multi-document analysis).
+- Base all factual claims strictly on the case summary, intake answers, checked sources, and client-advocate chat below without inventing statutes or facts.
+- Cite checked files cleanly as [Source: ExactFilename] only when referencing specific source details.${focusNote}
 
 CASE: ${params.caseItem.case_ref} | ${params.caseItem.title} | ${params.caseItem.court_level}
 CLIENT: ${params.caseItem.client_name} (${params.caseItem.client_city})
@@ -629,29 +627,22 @@ ${contextBlock}
 DIRECT CLIENT–LAWYER TALK:
 ${clientTalkBlock || "No direct messages yet."}
 
-PREVIOUS AI TALK:
+CONVERSATION HISTORY:
 ${historyText || "None"}
 
-COUNSEL QUESTION:
+COUNSEL MESSAGE:
 ${params.prompt}`;
 
-    const text = await generateGeminiText(fullPrompt, 60000);
-    if (!text) return null;
+  const text = await generateGeminiText(fullPrompt, 60000);
 
-    const citations = params.selectedDocs
-      .filter((d) => text.includes(d.title))
-      .map((d) => d.title);
+  const citations = params.selectedDocs
+    .filter((d) => text.includes(d.title))
+    .map((d) => d.title);
 
-    return {
-      content: text,
-      citations:
-        citations.length > 0
-          ? citations
-          : params.selectedDocs.slice(0, 2).map((d) => d.title),
-    };
-  } catch {
-    return null;
-  }
+  return {
+    content: text,
+    citations,
+  };
 }
 
 export async function runCaseAiConversation(params: {

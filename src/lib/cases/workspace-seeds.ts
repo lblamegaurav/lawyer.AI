@@ -471,12 +471,12 @@ export function buildCaseDocumentsSeed(
 export function buildCaseWorkspaceSeed(
   caseItem: CaseShowcaseRecord,
   lawyerProfileId: string,
-  documents: CaseDocumentRecord[]
+  _documents: CaseDocumentRecord[]
 ): CaseWorkspaceState {
   const tpl = TEMPLATES_BY_REF[caseItem.case_ref] ?? buildGenericTemplate(caseItem);
   const now = Date.now();
   const nowIso = new Date(now).toISOString();
-  const citedTitles = documents.slice(0, 2).map((d) => d.title);
+  void _documents;
 
   const clientMessages: CaseClientMessage[] = tpl.client_messages.map((m) => ({
     id: crypto.randomUUID(),
@@ -494,17 +494,7 @@ export function buildCaseWorkspaceSeed(
     client_user_id: caseItem.client_user_id ?? null,
     vakalatnama_status: tpl.vakalatnama_status,
     scratchpad: tpl.scratchpad,
-    ai_messages: [
-      {
-        id: crypto.randomUUID(),
-        role: "assistant",
-        content:
-          `Indexed ${documents.length} source files for ${caseItem.case_ref} (${caseItem.title}). ` +
-          `${caseItem.summary} Select quick-prompt chips above or ask a targeted question anchored to the checked sources.`,
-        citations: citedTitles,
-        createdAt: nowIso,
-      },
-    ],
+    ai_messages: [],
     client_messages: clientMessages,
     records: tpl.records.map((r) => ({ id: crypto.randomUUID(), ...r })),
     results: tpl.results.map((r) => ({ id: crypto.randomUUID(), ...r })),

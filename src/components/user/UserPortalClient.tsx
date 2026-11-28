@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -421,6 +421,26 @@ export function UserPortalClient({
   }
 
   const activeCase = cases.find((c) => c.id === selectedCaseId) ?? null;
+
+  // Live 8s sync for selected case updates (lawyer replies, hearings, court orders, appointments)
+  useEffect(() => {
+    if (!selectedCaseId || activeTab !== "cases") return;
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/user/cases/${selectedCaseId}`);
+        if (!res.ok) return;
+        const data = (await res.json()) as { caseItem?: ClientCaseRecord };
+        if (data.caseItem) {
+          setCases((prev) =>
+            prev.map((c) => (c.id === selectedCaseId ? data.caseItem! : c))
+          );
+        }
+      } catch {
+        // Silent transient polling guard
+      }
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [selectedCaseId, activeTab]);
 
   return (
     <div className="min-h-screen lg:h-screen flex flex-col bg-offwhite lg:overflow-hidden">
@@ -1080,15 +1100,15 @@ export function UserPortalClient({
             <div className="flex-1 overflow-y-auto p-6 sm:p-8">
               <div className="max-w-3xl mx-auto space-y-6">
                 {stage === "theory" && (
-                  <div className="py-10 text-center space-y-3">
+                  <div className="py-12 text-center space-y-3">
                     <div className="w-12 h-12 rounded-xl bg-beige border border-border-warm text-ink-brown flex items-center justify-center mx-auto font-serif font-bold text-xl">
                       L
                     </div>
                     <h2 className="text-2xl font-semibold text-ink-black">
-                      Describe your legal matter
+                      Enter the basic theory of your case.
                     </h2>
-                    <p className="text-sm text-ink-muted max-w-md mx-auto">
-                      Explain what happened in plain words. Attach any files in the right panel.
+                    <p className="text-sm text-ink-muted max-w-lg mx-auto">
+                      Describe what happened in plain language. Attach relevant contracts, notices, or evidence in the Resources panel.
                     </p>
                   </div>
                 )}
@@ -1097,7 +1117,7 @@ export function UserPortalClient({
                   <div className="rounded-xl border border-border-warm bg-surface-white p-5">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                        Case Summary
+                        Your Case Theory
                       </span>
                       <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-beige text-ink-brown border border-border-warm">
                         {category}
@@ -1111,13 +1131,22 @@ export function UserPortalClient({
 
                 {stage === "lawyers" && (
                   <div className="space-y-4">
-                    <div>
-                      <h3 className="text-base font-semibold text-ink-black">
-                        Choose a Verified Advocate ({category})
-                      </h3>
-                      <p className="text-xs text-ink-muted mt-0.5">
-                        Select counsel to proceed with quick intake questions.
-                      </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-base font-semibold text-ink-black">
+                          Recommended Attorneys for {category}
+                        </h3>
+                        <p className="text-xs text-ink-muted mt-0.5">
+                          Select a verified advocate to continue with follow-up intake questions.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectLawyer(null)}
+                        className="rounded-lg border border-border-warm bg-surface-white px-3 py-1.5 text-xs font-medium text-ink-brown hover:bg-beige"
+                      >
+                        Or Submit to Intake Desk Queue →
+                      </button>
                     </div>
 
                     {verifiedLawyers.length === 0 ? (
@@ -1137,7 +1166,7 @@ export function UserPortalClient({
                         </button>
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {verifiedLawyers.map((lawyer) => {
                           const isExpanded = expandedLawyerId === lawyer.id;
                           return (
@@ -1181,27 +1210,30 @@ export function UserPortalClient({
                                   </div>
                                 </div>
 
-                                {isExpanded && lawyer.bio && (
-                                  <p className="mt-3 text-xs text-ink-muted leading-relaxed border-t border-border-warm pt-2.5">
-                                    {lawyer.bio}
-                                  </p>
+                                {isExpanded && (
+                                  <div className="mt-3 space-y-1 text-xs text-ink-muted leading-relaxed bg-offwhite p-2.5 rounded-lg border border-border-warm">
+                                    {lawyer.bio && <p>{lawyer.bio}</p>}
+                                    <p className="font-mono text-[10px] text-ink-brown">
+                                      {lawyer.courtLevels.join(" · ")}
+                                    </p>
+                                  </div>
                                 )}
                               </div>
 
-                              <div className="flex gap-2">
+                              <div className="flex flex-col gap-2 pt-2 border-t border-border-warm">
                                 <button
                                   type="button"
                                   onClick={() =>
                                     setExpandedLawyerId(isExpanded ? null : lawyer.id)
                                   }
-                                  className="px-3 py-2 rounded-lg border border-border-warm text-xs font-medium text-ink-brown hover:bg-beige"
+                                  className="w-full py-1.5 rounded-lg border border-border-warm text-xs font-medium text-ink-brown hover:bg-beige"
                                 >
-                                  {isExpanded ? "Hide" : "Profile"}
+                                  {isExpanded ? "Hide Details" : "View Profile"}
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleSelectLawyer(lawyer)}
-                                  className="flex-1 px-3 py-2 rounded-lg bg-ink-brown text-offwhite text-xs font-medium hover:bg-accent-brown-hover"
+                                  className="w-full py-2 rounded-lg bg-ink-brown text-offwhite text-xs font-medium hover:bg-accent-brown-hover"
                                 >
                                   Select Lawyer →
                                 </button>
@@ -1358,7 +1390,7 @@ export function UserPortalClient({
                     }
                     placeholder={
                       stage === "theory"
-                        ? "Describe your legal situation..."
+                        ? "Enter the basic theory of your case..."
                         : "Type your answer..."
                     }
                     className="flex-1 rounded-lg border border-border-warm bg-offwhite px-4 py-3 text-sm text-ink-black placeholder:text-ink-muted"

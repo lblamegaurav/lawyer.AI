@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { formatGeminiError } from "@/lib/ai/gemini";
 import {
   getClientAiConversation,
   listClientAiConversations,
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(result);
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to run Ask AI." },
+      { error: formatGeminiError(err) },
       { status: 500 }
     );
   }

@@ -8,7 +8,6 @@ import {
   Layers,
   MessageSquareText,
   RefreshCw,
-  Shield,
   Sparkles,
   X,
 } from "lucide-react";
@@ -18,12 +17,6 @@ import { WorkspacePillInputBar } from "@/components/lawyer/workspace/WorkspacePi
 import { formatTimeShort } from "@/lib/ui/format";
 
 type AiSubTab = "chat" | "overview" | "analysis" | "talk_summary";
-
-const QUICK_PROMPTS = [
-  "Summarize key facts",
-  "Find contradictions in documents",
-  "Summarize all user & AI talk",
-] as const;
 
 export function AiTalkStage({
   caseItem,
@@ -128,34 +121,14 @@ export function AiTalkStage({
       {subTab === "chat" && (
         <>
           <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-            {/* Highlight Fact Chips Card if first render or always scannable */}
-            {caseItem.key_facts.length > 0 && (
-              <div className="rounded-2xl border border-[#dfd7ca] bg-[#ffffff] p-4 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[#6e5d53]">
-                    GEMINI AI · CASE SNAPSHOT
-                  </span>
-                  <span className="font-mono text-[10px] text-[#6e5d53]">
-                    {documents.filter((d) => d.selected_for_ai).length} Sources Active
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {caseItem.key_facts.slice(0, 4).map((fact, idx) => (
-                    <span
-                      key={idx}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#dfd7ca] bg-[#f2ede4] px-3 py-1.5 text-xs font-medium text-[#2c1e16]"
-                    >
-                      <Shield className="h-3 w-3 shrink-0" />
-                      <span>{fact}</span>
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {/* Chat Feed */}
             <section className="space-y-3.5">
+              {messages.length === 0 && !busyPrompt && (
+                <div className="py-12 text-center text-xs text-[#6e5d53]">
+                  Start a live conversation with Gemini about {caseItem.case_ref}, checked sources, or client discussions.
+                </div>
+              )}
+
               {messages.map((msg) => {
                 const isUser = msg.role === "user";
                 return (
@@ -227,21 +200,7 @@ export function AiTalkStage({
             </section>
           </div>
 
-          <div className="border-t border-[#dfd7ca] bg-[#faf8f5] px-5 pt-2.5 pb-3.5 space-y-2.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {QUICK_PROMPTS.map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  disabled={busyPrompt}
-                  onClick={() => void triggerPrompt(chip)}
-                  className="rounded-full border border-[#dfd7ca] bg-[#ffffff] px-3 py-1 text-[11px] font-medium text-[#2c1e16] transition-colors hover:border-[#2c1e16] hover:bg-[#f2ede4] disabled:opacity-50"
-                >
-                  {chip}
-                </button>
-              ))}
-            </div>
-
+          <div className="border-t border-[#dfd7ca] bg-[#faf8f5] px-5 py-3">
             <WorkspacePillInputBar
               placeholder="Ask AI"
               disabled={busyPrompt}
