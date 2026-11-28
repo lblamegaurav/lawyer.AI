@@ -1,5 +1,6 @@
 export type CaseDocumentSourceTag = "Client Upload" | "Lawyer Note";
-export type CaseDocumentType = "pdf" | "image" | "note";
+export type CaseDocumentType = "pdf" | "docx" | "image" | "note";
+export type ExtractionStatus = "pending" | "completed" | "failed";
 
 export type CaseWorkspaceTool =
   | "ai_talk"
@@ -28,6 +29,8 @@ export interface CaseDocumentRecord {
   content_text: string;
   storage_bucket: string | null;
   storage_path: string | null;
+  extraction_status?: ExtractionStatus;
+  extraction_error?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -135,6 +138,10 @@ export interface CaseWorkspaceState {
   hearings: CaseHearingEntry[];
   appointments: CaseAppointmentEntry[];
   saved_outputs: CaseSavedOutput[];
+  ai_overview?: string | null;
+  ai_overview_updated_at?: string | null;
+  ai_analysis?: string | null;
+  ai_analysis_updated_at?: string | null;
   created_at: string;
   updated_at: string;
 }

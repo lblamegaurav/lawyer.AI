@@ -31,6 +31,7 @@ function getLocalDevOrigins(): string[] {
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  serverExternalPackages: ["pdf-parse", "pdfjs-dist", "mammoth"],
   allowedDevOrigins: getLocalDevOrigins(),
   turbopack: {
     rules: {

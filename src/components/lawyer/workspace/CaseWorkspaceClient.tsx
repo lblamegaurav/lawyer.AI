@@ -55,6 +55,11 @@ export function CaseWorkspaceClient({
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(false);
 
+  const [focusedDocName, setFocusedDocName] = useState<string | null>(null);
+  const [extractingDocId, setExtractingDocId] = useState<string | null>(null);
+  const [overviewLoading, setOverviewLoading] = useState(false);
+  const [analysisLoading, setAnalysisLoading] = useState(false);
+
   const [readingDoc, setReadingDoc] = useState<CaseDocumentRecord | null>(null);
   const [attachOpen, setAttachOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -79,9 +84,7 @@ export function CaseWorkspaceClient({
 
   async function handleToggleDocument(docId: string, nextValue: boolean) {
     setDocuments((prev) =>
-      prev.map((d) =>
-        d.id === docId ? { ...d, selected_for_ai: nextValue } : d
-      )
+      prev.map((d) => (d.id === docId ? { ...d, selected_for_ai: nextValue } : d))
     );
     setReadingDoc((curr) =>
       curr?.id === docId ? { ...curr, selected_for_ai: nextValue } : curr
@@ -100,6 +103,78 @@ export function CaseWorkspaceClient({
     }
   }
 
+  async function handleAnalyzeDocument(doc: CaseDocumentRecord) {
+    setExtractingDocId(doc.id);
+    try {
+      const res = await fetch(
+        `/api/lawyer/cases/${initialCase.id}/documents/${doc.id}/extract`,
+        { method: "POST" }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error ?? "Extraction failed.");
+        return;
+      }
+      if (data.document) {
+        const updated = data.document as CaseDocumentRecord;
+        setDocuments((prev) =>
+          prev.map((d) => (d.id === updated.id ? updated : d))
+        );
+      }
+      setFocusedDocName(doc.title);
+      setActiveTool("ai_talk");
+      showToast(`Indexed "${doc.title}" for AI`);
+    } finally {
+      setExtractingDocId(null);
+    }
+  }
+
+  async function handleGenerateOverview(regenerate: boolean) {
+    setOverviewLoading(true);
+    try {
+      const res = await fetch(`/api/lawyer/cases/${initialCase.id}/overview`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ regenerate }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error ?? "Failed to generate overview.");
+        return;
+      }
+      setWorkspace((prev) => ({
+        ...prev,
+        ai_overview: data.overview,
+        ai_overview_updated_at: data.updatedAt,
+      }));
+    } finally {
+      setOverviewLoading(false);
+    }
+  }
+
+  async function handleGenerateAnalysis(regenerate: boolean) {
+    setAnalysisLoading(true);
+    try {
+      const res = await fetch(`/api/lawyer/cases/${initialCase.id}/analysis`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ regenerate }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error ?? "Failed to generate analysis.");
+        return;
+      }
+      setWorkspace((prev) => ({
+        ...prev,
+        ai_analysis: data.analysis,
+        ai_analysis_updated_at: data.updatedAt,
+      }));
+    } finally {
+      setAnalysisLoading(false);
+    }
+  }
+
   async function handleAiPrompt(prompt: string) {
     const res = await fetch(`/api/lawyer/cases/${initialCase.id}/ai`, {
       method: "POST",
@@ -107,6 +182,7 @@ export function CaseWorkspaceClient({
       body: JSON.stringify({
         prompt,
         selectedDocumentIds: selectedDocs.map((d) => d.id),
+        focusedDocumentName: focusedDocName ?? undefined,
       }),
     });
     const data = await res.json();
@@ -177,17 +253,19 @@ export function CaseWorkspaceClient({
           <SourcesSidebar
             documents={documents}
             selectedCount={selectedDocs.length}
+            focusedDocName={focusedDocName}
+            extractingDocId={extractingDocId}
             onToggleDocument={(id, next) => void handleToggleDocument(id, next)}
             onOpenDocument={(doc) => setReadingDoc(doc)}
+            onAnalyzeDocument={(doc) => void handleAnalyzeDocument(doc)}
             onOpenAttach={() => setAttachOpen(true)}
             onCollapse={() => setLeftCollapsed(true)}
           />
         </aside>
       )}
 
-      {/* CENTER COLUMN (53% Base Width, Expands Cleanly if Sides Collapse) */}
+      {/* CENTER COLUMN */}
       <main className="flex-1 min-w-0 lg:h-full flex flex-col bg-[#faf8f5] overflow-hidden">
-        {/* Top Context Header */}
         <header className="border-b border-[#dfd7ca] bg-[#ffffff] px-5 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             {leftCollapsed && (
@@ -195,7 +273,6 @@ export function CaseWorkspaceClient({
                 type="button"
                 onClick={() => setLeftCollapsed(false)}
                 aria-label="Expand sources panel"
-                title="Show Sources Panel"
                 className="hidden lg:inline-flex items-center gap-1 rounded-lg border border-[#dfd7ca] bg-[#faf8f5] px-2 py-1 text-[11px] font-medium text-[#6e5d53] hover:bg-[#f2ede4] hover:text-[#2c1e16]"
               >
                 <PanelLeftOpen className="h-3.5 w-3.5" />
@@ -205,15 +282,16 @@ export function CaseWorkspaceClient({
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[#6e5d53]">
+                <span className="font-mono text-[11px] font-medium text-[#6e5d53]">
                   {initialCase.case_ref}
                 </span>
                 <span
-                  className={`rounded-lg border px-2 py-0.5 font-mono text-[10px] font-medium uppercase ${statusMeta.className}`}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${statusMeta.className}`}
                 >
+                  <span className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`} />
                   {statusMeta.label}
                 </span>
-                <span className="font-mono text-[11px] text-[#6e5d53]">
+                <span className="text-[11px] text-[#6e5d53]">
                   · {initialCase.client_name}
                 </span>
               </div>
@@ -224,11 +302,8 @@ export function CaseWorkspaceClient({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="rounded-lg border border-[#2c1e16]/35 bg-[#f2ede4] px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[#2c1e16]">
+            <span className="rounded-lg bg-[#f2ede4] px-2.5 py-1 text-[11px] font-medium text-[#2c1e16] border border-[#dfd7ca]">
               {activeToolLabel}
-            </span>
-            <span className="rounded-lg border border-[#dfd7ca] bg-[#faf8f5] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.06em] text-[#6e5d53]">
-              {selectedDocs.length} AI {selectedDocs.length === 1 ? "Source" : "Sources"}
             </span>
 
             {rightCollapsed && (
@@ -236,7 +311,6 @@ export function CaseWorkspaceClient({
                 type="button"
                 onClick={() => setRightCollapsed(false)}
                 aria-label="Expand studio panel"
-                title="Show Studio Panel"
                 className="hidden lg:inline-flex items-center gap-1 rounded-lg border border-[#dfd7ca] bg-[#faf8f5] px-2 py-1 text-[11px] font-medium text-[#6e5d53] hover:bg-[#f2ede4] hover:text-[#2c1e16]"
               >
                 Studio
@@ -246,13 +320,20 @@ export function CaseWorkspaceClient({
           </div>
         </header>
 
-        {/* Active Center View */}
         <div className="flex-1 min-h-0 overflow-hidden">
           {activeTool === "ai_talk" && (
             <AiTalkStage
               caseItem={initialCase}
               documents={documents}
               messages={workspace.ai_messages}
+              focusedDocName={focusedDocName}
+              onClearFocusedDoc={() => setFocusedDocName(null)}
+              aiOverview={workspace.ai_overview}
+              aiAnalysis={workspace.ai_analysis}
+              overviewLoading={overviewLoading}
+              analysisLoading={analysisLoading}
+              onGenerateOverview={handleGenerateOverview}
+              onGenerateAnalysis={handleGenerateAnalysis}
               onSendPrompt={handleAiPrompt}
               onOpenDocumentByTitle={handleOpenDocumentByTitle}
               onSaveToOutputs={async (title, content) =>
@@ -400,7 +481,6 @@ export function CaseWorkspaceClient({
         </aside>
       )}
 
-      {/* Inline Document Reader Modal */}
       <DocumentReaderModal
         doc={readingDoc}
         caseId={initialCase.id}
@@ -408,7 +488,6 @@ export function CaseWorkspaceClient({
         onClose={() => setReadingDoc(null)}
       />
 
-      {/* Quick File / Note Attachment Modal */}
       <AttachmentModal
         open={attachOpen}
         caseId={initialCase.id}
@@ -419,7 +498,6 @@ export function CaseWorkspaceClient({
         onClose={() => setAttachOpen(false)}
       />
 
-      {/* Medium Profile Editor Modal (Shared Avatar Trigger) */}
       <ProfileEditorModal
         open={profileModalOpen}
         context={context}
@@ -437,11 +515,10 @@ export function CaseWorkspaceClient({
         onClose={() => setProfileModalOpen(false)}
       />
 
-      {/* Instant Toast Notification */}
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-lg border border-[#a7f3d0] bg-[#ecfdf5] px-4 py-2.5 text-xs font-medium text-[#166534]"
+          className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800 shadow-sm"
         >
           <CheckCircle2 className="h-4 w-4" />
           <span>{toast}</span>

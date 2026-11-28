@@ -21,6 +21,8 @@ import {
   buildPrivateStoragePath,
   type ValidatedCaseAttachment,
 } from "@/lib/security/file-validation";
+import { extractDocumentText } from "@/lib/ai/document-extractor";
+import { generateGeminiText, isGeminiConfigured } from "@/lib/ai/gemini";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { CreateUserCaseInput } from "@/lib/validation/user";
 
@@ -43,11 +45,12 @@ export interface PublicVerifiedLawyer {
 export interface ClientCaseDocumentSummary {
   id: string;
   title: string;
-  docType: "pdf" | "image" | "note";
+  docType: "pdf" | "docx" | "image" | "note";
   mimeType: string;
   fileSizeBytes: number;
   sourceTag: "Client Upload" | "Lawyer Note";
   contentText: string;
+  extractionStatus: "pending" | "completed" | "failed";
   createdAt: string;
 }
 
@@ -181,6 +184,7 @@ function buildClientCaseProjection(params: {
       fileSizeBytes: d.file_size_bytes,
       sourceTag: d.source_tag,
       contentText: d.content_text,
+      extractionStatus: d.extraction_status ?? "completed",
       createdAt: d.created_at,
     })),
     messages: workspace?.client_messages ?? [],
@@ -298,9 +302,22 @@ export async function createClientUserCase(params: {
     attachment: ValidatedCaseAttachment;
     storageBucket: string;
     storagePath: string;
+    extractedText: string;
+    extractionStatus: "completed" | "failed";
+    extractionError: string | null;
   }> = [];
 
   for (const att of attachments) {
+    let extractedText = att.extractedText;
+    let extractionStatus: "completed" | "failed" = "completed";
+    let extractionError: string | null = null;
+    try {
+      extractedText = await extractDocumentText(att.buffer, att.sanitizedOriginalName);
+    } catch (err) {
+      extractionStatus = "failed";
+      extractionError = err instanceof Error ? err.message : "Extraction failed.";
+    }
+
     const storagePath = buildPrivateStoragePath(
       clientUser.id,
       "case_source",
@@ -312,6 +329,9 @@ export async function createClientUserCase(params: {
         attachment: att,
         storageBucket: "local-vault",
         storagePath,
+        extractedText,
+        extractionStatus,
+        extractionError,
       });
     } else {
       const adminClient = createSupabaseAdminClient();
@@ -329,6 +349,9 @@ export async function createClientUserCase(params: {
         attachment: att,
         storageBucket,
         storagePath,
+        extractedText,
+        extractionStatus,
+        extractionError,
       });
     }
   }
@@ -345,9 +368,11 @@ export async function createClientUserCase(params: {
       file_size_bytes: item.attachment.sizeBytes,
       source_tag: "Client Upload" as const,
       selected_for_ai: true,
-      content_text: item.attachment.extractedText,
+      content_text: item.extractedText,
       storage_bucket: item.storageBucket,
       storage_path: item.storagePath,
+      extraction_status: item.extractionStatus,
+      extraction_error: item.extractionError,
       created_at: nowIso,
       updated_at: nowIso,
     })),
@@ -786,59 +811,50 @@ async function maybeAskGeminiForClient(params: {
   question: string;
   caseRecord: ClientCaseRecord | null;
   docRecord: ClientCaseDocumentSummary | null;
+  history: ClientAiMessage[];
 }): Promise<string | null> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) return null;
+  if (process.env.VITEST === "true" || !isGeminiConfigured()) {
+    return null;
+  }
 
   try {
     const contextParts: string[] = [];
     if (params.caseRecord) {
+      const qaText = params.caseRecord.answers
+        .map((qa, i) => `Q${i + 1}: ${qa.question} -> ${qa.answer}`)
+        .join("\n");
       contextParts.push(
-        `Case: ${params.caseRecord.title} (${params.caseRecord.category})\nSummary: ${params.caseRecord.description}`
+        `CASE (${params.caseRecord.caseRef}): ${params.caseRecord.title} (${params.caseRecord.category})\n` +
+          `Description: ${params.caseRecord.description}` +
+          (qaText ? `\nIntake Q&A:\n${qaText}` : "")
       );
     }
     if (params.docRecord) {
       contextParts.push(
-        `Document (${params.docRecord.title}): ${params.docRecord.contentText.slice(0, 3000)}`
+        `UPLOADED DOCUMENT (${params.docRecord.title}):\n${params.docRecord.contentText.slice(0, 4000)}`
       );
     }
 
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(
-        apiKey
-      )}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(8000),
-        body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [
-                {
-                  text:
-                    "You are LexVerify Client Assistant. Explain legal concepts concisely in plain language. " +
-                    "Remind users to confirm strategy with their assigned lawyer.\n\n" +
-                    (contextParts.length > 0 ? `CONTEXT:\n${contextParts.join("\n\n")}\n\n` : "") +
-                    `USER QUESTION:\n${params.question}`,
-                },
-              ],
-            },
-          ],
-        }),
-      }
-    );
-    if (!res.ok) return null;
-    const json = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    return (
-      json.candidates?.[0]?.content?.parts
-        ?.map((p) => p.text ?? "")
-        .join("")
-        .trim() || null
-    );
+    const historyText = params.history
+      .slice(-10)
+      .map((m) => `${m.role === "user" ? "Client" : "Assistant"}: ${m.content}`)
+      .join("\n\n");
+
+    const prompt = `You are LexVerify Client Assistant, helping clients in India understand their legal matter cleanly.
+
+RULES:
+1. Explain concepts in crisp, simple language without jargon or walls of text.
+2. Prioritize Indian law when relevant.
+3. You provide informational help, NOT formal legal advice—advise confirming decisions with their assigned lawyer.
+4. Rely ONLY on supplied facts/documents when referring to the client's case.
+
+${contextParts.length > 0 ? `=== CASE CONTEXT ===\n${contextParts.join("\n\n")}\n\n` : ""}=== PREVIOUS MESSAGES ===
+${historyText || "None"}
+
+=== CLIENT QUESTION ===
+${params.question}`;
+
+    return await generateGeminiText(prompt, 25000);
   } catch {
     return null;
   }
@@ -860,11 +876,16 @@ export async function runClientAskAi(params: {
       ? caseRecord.documents.find((d) => d.id === params.documentId) ?? null
       : null;
 
+  const existingConv = params.conversationId
+    ? await getClientAiConversation(params.clientUser.id, params.conversationId)
+    : null;
+
   const answer =
     (await maybeAskGeminiForClient({
       question: params.message,
       caseRecord,
       docRecord,
+      history: existingConv?.messages ?? [],
     })) ??
     buildClientPlainLanguageAnswer({
       question: params.message,

@@ -23,6 +23,11 @@ import {
   type ValidatedCaseAttachment,
 } from "@/lib/security/file-validation";
 import type { WorkspaceMutationInput } from "@/lib/validation/workspace";
+import {
+  generateGeminiText,
+  isGeminiConfigured,
+} from "@/lib/ai/gemini";
+import { extractDocumentText } from "@/lib/ai/document-extractor";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export interface CaseWorkspaceBundle {
@@ -278,6 +283,19 @@ export async function uploadCaseAttachmentDocument(params: {
   const title = params.customTitle?.trim() || params.validated.sanitizedOriginalName;
   const nowIso = new Date().toISOString();
 
+  let extractedText = params.validated.extractedText;
+  let extractionStatus: "completed" | "failed" = "completed";
+  let extractionError: string | null = null;
+  try {
+    extractedText = await extractDocumentText(
+      params.validated.buffer,
+      params.validated.sanitizedOriginalName
+    );
+  } catch (err) {
+    extractionStatus = "failed";
+    extractionError = err instanceof Error ? err.message : "Extraction failed.";
+  }
+
   if (!isSupabaseConfigured()) {
     await writeVaultFile(storagePath, params.validated.buffer);
     const newDoc: CaseDocumentRecord = {
@@ -291,9 +309,11 @@ export async function uploadCaseAttachmentDocument(params: {
       file_size_bytes: params.validated.sizeBytes,
       source_tag: params.sourceTag,
       selected_for_ai: true,
-      content_text: params.validated.extractedText,
+      content_text: extractedText,
       storage_bucket: "local-vault",
       storage_path: storagePath,
+      extraction_status: extractionStatus,
+      extraction_error: extractionError,
       created_at: nowIso,
       updated_at: nowIso,
     };
@@ -328,9 +348,11 @@ export async function uploadCaseAttachmentDocument(params: {
       file_size_bytes: params.validated.sizeBytes,
       source_tag: params.sourceTag,
       selected_for_ai: true,
-      content_text: params.validated.extractedText,
+      content_text: extractedText,
       storage_bucket: storageBucket,
       storage_path: storagePath,
+      extraction_status: extractionStatus,
+      extraction_error: extractionError,
     })
     .select("*")
     .maybeSingle();
@@ -544,55 +566,64 @@ async function maybeGenerateWithGemini(params: {
   caseItem: CaseShowcaseRecord;
   selectedDocs: CaseDocumentRecord[];
   prompt: string;
+  history: CaseAiMessage[];
+  focusedDocumentName?: string;
 }): Promise<{ content: string; citations: string[] } | null> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey || params.selectedDocs.length === 0) return null;
+  if (
+    process.env.VITEST === "true" ||
+    !isGeminiConfigured() ||
+    params.selectedDocs.length === 0
+  ) {
+    return null;
+  }
 
   try {
     const contextBlock = params.selectedDocs
       .map(
         (d) =>
-          `=== FILE: ${d.title} (${d.source_tag}) ===\n${d.content_text.slice(0, 3500)}`
+          `=== FILE: ${d.title} (${d.source_tag}) ===\n${d.content_text.slice(0, 4000)}`
       )
       .join("\n\n");
 
-    const systemPrompt =
-      `You are an authoritative Indian legal research assistant inside LexVerify Counsel Workspace. ` +
-      `Answer concisely in crisp legal prose using ONLY the provided Case Sources. ` +
-      `Whenever you cite a fact from a source, append exact citation tags like [Source: ExactFilename].\n` +
-      `Case Ref: ${params.caseItem.case_ref} | Court: ${params.caseItem.court_level} | Client: ${params.caseItem.client_name}`;
+    const historyText = params.history
+      .slice(-10)
+      .map((m) => `${m.role === "user" ? "Lawyer" : "Assistant"}: ${m.content}`)
+      .join("\n\n");
 
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(
-        apiKey
-      )}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(8000),
-        body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [
-                {
-                  text: `${systemPrompt}\n\nSELECTED SOURCES:\n${contextBlock}\n\nCOUNSEL QUESTION:\n${params.prompt}`,
-                },
-              ],
-            },
-          ],
-        }),
-      }
-    );
+    const qaBlock =
+      params.caseItem.intake_answers && params.caseItem.intake_answers.length > 0
+        ? `\nINTAKE Q&A:\n${params.caseItem.intake_answers
+            .map((qa, i) => `Q${i + 1}: ${qa.question}\nA${i + 1}: ${qa.answer}`)
+            .join("\n")}`
+        : "";
 
-    if (!res.ok) return null;
-    const json = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const text = json.candidates?.[0]?.content?.parts
-      ?.map((p) => p.text ?? "")
-      .join("")
-      .trim();
+    const focusNote = params.focusedDocumentName
+      ? `\nThe lawyer selected document "${params.focusedDocumentName}" as primary focus.`
+      : "";
+
+    const fullPrompt = `You are LexVerify AI Counsel Assistant inside a verified Indian advocate's workspace.
+
+STRICT RULES:
+1. Answer concisely and clearly using ONLY the provided Case Summary, Intake Q&A, and Checked Sources.
+2. Distinguish client-supplied allegations from documentary evidence.
+3. Highlight discrepancies or missing proof clearly.
+4. Do NOT fabricate statutes, dates, or case law.
+5. Cite source filenames cleanly using [Source: ExactFilename].${focusNote}
+
+CASE: ${params.caseItem.case_ref} | ${params.caseItem.title} | ${params.caseItem.court_level}
+CLIENT: ${params.caseItem.client_name} (${params.caseItem.client_city})
+SUMMARY: ${params.caseItem.summary}${qaBlock}
+
+SELECTED SOURCES:
+${contextBlock}
+
+PREVIOUS CHAT:
+${historyText || "None"}
+
+COUNSEL QUESTION:
+${params.prompt}`;
+
+    const text = await generateGeminiText(fullPrompt, 25000);
     if (!text) return null;
 
     const citations = params.selectedDocs
@@ -601,7 +632,10 @@ async function maybeGenerateWithGemini(params: {
 
     return {
       content: text,
-      citations: citations.length > 0 ? citations : params.selectedDocs.slice(0, 2).map((d) => d.title),
+      citations:
+        citations.length > 0
+          ? citations
+          : params.selectedDocs.slice(0, 2).map((d) => d.title),
     };
   } catch {
     return null;
@@ -613,6 +647,7 @@ export async function runCaseAiConversation(params: {
   caseId: string;
   prompt: string;
   selectedDocumentIds?: string[];
+  focusedDocumentName?: string;
 }): Promise<{
   userMessage: CaseAiMessage;
   assistantMessage: CaseAiMessage;
@@ -629,6 +664,8 @@ export async function runCaseAiConversation(params: {
     caseItem: bundle.caseItem,
     selectedDocs,
     prompt: params.prompt,
+    history: bundle.workspace.ai_messages,
+    focusedDocumentName: params.focusedDocumentName,
   });
 
   const reply =
@@ -829,4 +866,244 @@ export async function applyWorkspaceMutation(
 
   if (error || !data) return next;
   return data as CaseWorkspaceState;
+}
+
+function buildCaseFullContextString(bundle: CaseWorkspaceBundle): string {
+  const { caseItem, documents, workspace } = bundle;
+  const qaText = (caseItem.intake_answers ?? [])
+    .map((qa, i) => `Q${i + 1}: ${qa.question}\nA${i + 1}: ${qa.answer}`)
+    .join("\n\n");
+  const docsText = documents
+    .map((d) => `--- ${d.title} (${d.source_tag}) ---\n${d.content_text.slice(0, 4000)}`)
+    .join("\n\n");
+  const msgText = workspace.client_messages
+    .map((m) => `[${m.sender.toUpperCase()}]: ${m.body}`)
+    .join("\n");
+
+  return [
+    `CASE TITLE: ${caseItem.title}`,
+    `CASE REF: ${caseItem.case_ref}`,
+    `PRACTICE AREA: ${caseItem.practice_area}`,
+    `COURT LEVEL: ${caseItem.court_level}`,
+    `CLIENT: ${caseItem.client_name} (${caseItem.client_city})`,
+    "",
+    "SUMMARY:",
+    caseItem.summary,
+    "",
+    "KEY FACTS:",
+    caseItem.key_facts.join("\n") || "Not provided.",
+    "",
+    "INTAKE QUESTIONS & ANSWERS:",
+    qaText || "Not provided.",
+    "",
+    "CASE DOCUMENTS:",
+    docsText || "No documents attached.",
+    "",
+    "CLIENT MESSAGES:",
+    msgText || "No messages yet.",
+  ].join("\n");
+}
+
+export async function generateLawyerCaseOverview(params: {
+  lawyerProfileId: string;
+  caseId: string;
+  regenerate?: boolean;
+}): Promise<{ overview: string; updatedAt: string } | null> {
+  const bundle = await getCaseWorkspaceBundle(params.lawyerProfileId, params.caseId);
+  if (!bundle) return null;
+
+  if (!params.regenerate && bundle.workspace.ai_overview) {
+    return {
+      overview: bundle.workspace.ai_overview,
+      updatedAt:
+        bundle.workspace.ai_overview_updated_at ?? bundle.workspace.updated_at,
+    };
+  }
+
+  const fullContext = buildCaseFullContextString(bundle);
+  let overview = "";
+  if (isGeminiConfigured() && process.env.VITEST !== "true") {
+    const prompt = `Generate a crisp, structured working Case Overview for the assigned lawyer based ONLY on the record below. Do NOT invent facts; mark missing details as "Not provided".
+
+Use these 14 headings:
+1. Case Title
+2. Case Category
+3. Client Information
+4. Brief Case Summary
+5. Detailed Facts
+6. Chronological Timeline
+7. Main Issues
+8. Parties Involved
+9. Evidence & Uploaded Documents
+10. Important Dates
+11. Missing Information
+12. Potential Inconsistencies
+13. Questions for Client
+14. Points Requiring Lawyer Review
+
+=== CASE RECORD ===
+${fullContext}`;
+    overview = await generateGeminiText(prompt, 25000);
+  } else {
+    overview = [
+      `1. Case Title: ${bundle.caseItem.title}`,
+      `2. Case Category: ${bundle.caseItem.practice_area}`,
+      `3. Client Information: ${bundle.caseItem.client_name} (${bundle.caseItem.client_city})`,
+      `4. Brief Summary: ${bundle.caseItem.summary}`,
+      `5. Key Facts: ${bundle.caseItem.key_facts.join("; ") || "Not provided"}`,
+      `6. Documents: ${bundle.documents.map((d) => d.title).join(", ") || "None"}`,
+      `7. Next Review: Verify limitation, jurisdiction, and original exhibits with client.`,
+    ].join("\n\n");
+  }
+
+  const nowIso = new Date().toISOString();
+  if (!isSupabaseConfigured()) {
+    await mutateLocalDb((db) => {
+      const ws = db.case_workspaces.find(
+        (w) => w.case_id === params.caseId && w.lawyer_profile_id === params.lawyerProfileId
+      );
+      if (ws) {
+        ws.ai_overview = overview;
+        ws.ai_overview_updated_at = nowIso;
+        ws.updated_at = nowIso;
+      }
+    });
+  } else {
+    const adminClient = createSupabaseAdminClient();
+    await adminClient
+      .from("case_workspaces")
+      .update({ ai_overview: overview, ai_overview_updated_at: nowIso })
+      .eq("case_id", params.caseId)
+      .eq("lawyer_profile_id", params.lawyerProfileId);
+  }
+
+  return { overview, updatedAt: nowIso };
+}
+
+export async function generateLawyerCaseAnalysis(params: {
+  lawyerProfileId: string;
+  caseId: string;
+  regenerate?: boolean;
+}): Promise<{ analysis: string; updatedAt: string } | null> {
+  const bundle = await getCaseWorkspaceBundle(params.lawyerProfileId, params.caseId);
+  if (!bundle) return null;
+
+  if (!params.regenerate && bundle.workspace.ai_analysis) {
+    return {
+      analysis: bundle.workspace.ai_analysis,
+      updatedAt:
+        bundle.workspace.ai_analysis_updated_at ?? bundle.workspace.updated_at,
+    };
+  }
+
+  const fullContext = buildCaseFullContextString(bundle);
+  let analysis = "";
+  if (isGeminiConfigured() && process.env.VITEST !== "true") {
+    const prompt = `Provide a concise Initial AI Case Analysis for the assigned advocate based ONLY on the record below. Do NOT invent statutes or citations; note that authorities require counsel verification.
+
+Cover concisely:
+- What appears to have happened
+- Central legal issue
+- Strongest supporting documents
+- Missing evidence or gaps
+- Priority next steps
+
+=== CASE RECORD ===
+${fullContext}`;
+    analysis = await generateGeminiText(prompt, 25000);
+  } else {
+    analysis = [
+      `Central Issue (${bundle.caseItem.case_ref}): ${bundle.caseItem.summary}`,
+      `Available Evidence (${bundle.documents.length}): ${bundle.documents
+        .map((d) => d.title)
+        .join(", ")}`,
+      `Suggested Next Steps: Cross-check signed originals and finalize next hearing strategy.`,
+    ].join("\n\n");
+  }
+
+  const nowIso = new Date().toISOString();
+  if (!isSupabaseConfigured()) {
+    await mutateLocalDb((db) => {
+      const ws = db.case_workspaces.find(
+        (w) => w.case_id === params.caseId && w.lawyer_profile_id === params.lawyerProfileId
+      );
+      if (ws) {
+        ws.ai_analysis = analysis;
+        ws.ai_analysis_updated_at = nowIso;
+        ws.updated_at = nowIso;
+      }
+    });
+  } else {
+    const adminClient = createSupabaseAdminClient();
+    await adminClient
+      .from("case_workspaces")
+      .update({ ai_analysis: analysis, ai_analysis_updated_at: nowIso })
+      .eq("case_id", params.caseId)
+      .eq("lawyer_profile_id", params.lawyerProfileId);
+  }
+
+  return { analysis, updatedAt: nowIso };
+}
+
+export async function extractOwnedCaseDocument(params: {
+  lawyerProfileId: string;
+  caseId: string;
+  docId: string;
+}): Promise<CaseDocumentRecord | null> {
+  const fileData = await readOwnedCaseDocumentBinary(
+    params.lawyerProfileId,
+    params.caseId,
+    params.docId
+  );
+  if (!fileData) return null;
+
+  const { doc, buffer } = fileData;
+  let extractedText = doc.content_text;
+  let status: "completed" | "failed" = "completed";
+  let errMsg: string | null = null;
+
+  if (doc.storage_path) {
+    try {
+      extractedText = await extractDocumentText(buffer, doc.title);
+    } catch (err) {
+      status = "failed";
+      errMsg = err instanceof Error ? err.message : "Extraction failed.";
+    }
+  }
+
+  const nowIso = new Date().toISOString();
+  if (!isSupabaseConfigured()) {
+    return mutateLocalDb((db) => {
+      const target = db.case_documents.find(
+        (d) =>
+          d.id === params.docId &&
+          d.case_id === params.caseId &&
+          d.lawyer_profile_id === params.lawyerProfileId
+      );
+      if (!target) return null;
+      target.content_text = extractedText;
+      target.extraction_status = status;
+      target.extraction_error = errMsg;
+      target.selected_for_ai = true;
+      target.updated_at = nowIso;
+      return { ...target };
+    });
+  }
+
+  const adminClient = createSupabaseAdminClient();
+  const { data } = await adminClient
+    .from("case_documents")
+    .update({
+      content_text: extractedText,
+      extraction_status: status,
+      extraction_error: errMsg,
+      selected_for_ai: true,
+    })
+    .eq("id", params.docId)
+    .eq("case_id", params.caseId)
+    .eq("lawyer_profile_id", params.lawyerProfileId)
+    .select("*")
+    .maybeSingle();
+
+  return (data as CaseDocumentRecord | null) ?? null;
 }

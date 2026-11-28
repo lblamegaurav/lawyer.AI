@@ -127,7 +127,7 @@ export function AttachmentModal({
             }`}
           >
             <FileUp className="h-3.5 w-3.5" />
-            Upload File (PDF / Image / TXT)
+            Upload File (PDF / DOCX / Image / TXT)
           </button>
           <button
             type="button"
@@ -171,13 +171,13 @@ export function AttachmentModal({
                   htmlFor="attach-file-input"
                   className="mb-1.5 block text-xs font-medium text-[#14110f]"
                 >
-                  Select Document (PDF, JPG, PNG, TXT · Max 5 MB)
+                  Select Document (PDF, DOCX, JPG, PNG, TXT · Max 5 MB)
                 </label>
                 <input
                   key="attach-file-input"
                   id="attach-file-input"
                   type="file"
-                  accept=".pdf,.jpg,.jpeg,.png,.txt,.md"
+                  accept=".pdf,.docx,.jpg,.jpeg,.png,.webp,.txt,.md,.csv"
                   onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                   className="w-full rounded-lg border border-[#dfd7ca] bg-[#faf8f5] px-3 py-2 text-xs text-[#14110f]"
                 />

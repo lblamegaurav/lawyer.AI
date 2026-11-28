@@ -13,6 +13,7 @@ export const createNoteDocumentSchema = z.object({
 export const aiPromptSchema = z.object({
   prompt: z.string().trim().min(2, "Enter a legal prompt or question.").max(4000),
   selectedDocumentIds: z.array(z.string().uuid()).max(50).optional(),
+  focusedDocumentName: z.string().trim().max(200).optional(),
 });
 
 export const workspaceMutationSchema = z.discriminatedUnion("action", [

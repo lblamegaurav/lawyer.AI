@@ -461,6 +461,8 @@ export function buildCaseDocumentsSeed(
     content_text: doc.content_text,
     storage_bucket: null,
     storage_path: null,
+    extraction_status: "completed" as const,
+    extraction_error: null,
     created_at: nowIso,
     updated_at: nowIso,
   }));
@@ -516,6 +518,10 @@ export function buildCaseWorkspaceSeed(
         createdAt: nowIso,
       },
     ],
+    ai_overview: null,
+    ai_overview_updated_at: null,
+    ai_analysis: null,
+    ai_analysis_updated_at: null,
     created_at: nowIso,
     updated_at: nowIso,
   };

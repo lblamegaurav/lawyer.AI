@@ -115,20 +115,36 @@ export async function validateUploadedAvatar(
 export function buildPrivateStoragePath(
   userId: string,
   documentType: "bar_certificate" | "govt_id" | "avatar" | "case_source",
-  extension: "pdf" | "jpg" | "png" | "txt"
+  extension: "pdf" | "docx" | "jpg" | "png" | "webp" | "txt"
 ): string {
   return `${userId}/${documentType}_${crypto.randomUUID()}.${extension}`;
 }
 
 export interface ValidatedCaseAttachment {
-  mimeType: "application/pdf" | "image/jpeg" | "image/png" | "text/plain";
-  extension: "pdf" | "jpg" | "png" | "txt";
-  docType: "pdf" | "image" | "note";
+  mimeType:
+    | "application/pdf"
+    | "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    | "image/jpeg"
+    | "image/png"
+    | "image/webp"
+    | "text/plain";
+  extension: "pdf" | "docx" | "jpg" | "png" | "webp" | "txt";
+  docType: "pdf" | "docx" | "image" | "note";
   sizeBytes: number;
   sha256Checksum: string;
   sanitizedOriginalName: string;
   buffer: Buffer;
   extractedText: string;
+}
+
+const ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
+
+function isWebpBuffer(buffer: Buffer): boolean {
+  return (
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+    buffer.subarray(8, 12).toString("ascii") === "WEBP"
+  );
 }
 
 export async function validateUploadedCaseAttachment(
@@ -151,6 +167,8 @@ export async function validateUploadedCaseAttachment(
   }
 
   const sanitizedName = sanitizeOriginalFilename(file.name);
+  const lower = sanitizedName.toLowerCase();
+
   const detected = detectMimeByMagicBytes(buffer);
   if (detected) {
     const docType = detected.extension === "pdf" ? "pdf" : "image";
@@ -164,14 +182,42 @@ export async function validateUploadedCaseAttachment(
       buffer,
       extractedText:
         docType === "pdf"
-          ? `Uploaded PDF Document: ${sanitizedName} (${Math.max(1, Math.round(buffer.length / 1024))} KB). Binary signature verified.`
+          ? `Uploaded PDF Document: ${sanitizedName} (${Math.max(1, Math.round(buffer.length / 1024))} KB).`
           : `Uploaded Image Exhibit: ${sanitizedName} (${Math.max(1, Math.round(buffer.length / 1024))} KB).`,
     };
   }
 
-  const lower = sanitizedName.toLowerCase();
+  if (isWebpBuffer(buffer)) {
+    return {
+      mimeType: "image/webp",
+      extension: "webp",
+      docType: "image",
+      sizeBytes: buffer.length,
+      sha256Checksum: sha256Hex(buffer),
+      sanitizedOriginalName: sanitizedName,
+      buffer,
+      extractedText: `Uploaded Image Exhibit: ${sanitizedName} (${Math.max(1, Math.round(buffer.length / 1024))} KB).`,
+    };
+  }
+
+  if (lower.endsWith(".docx") && buffer.length >= 4 && buffer.subarray(0, 4).equals(ZIP_MAGIC)) {
+    return {
+      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      extension: "docx",
+      docType: "docx",
+      sizeBytes: buffer.length,
+      sha256Checksum: sha256Hex(buffer),
+      sanitizedOriginalName: sanitizedName,
+      buffer,
+      extractedText: `Uploaded Word Document: ${sanitizedName} (${Math.max(1, Math.round(buffer.length / 1024))} KB).`,
+    };
+  }
+
   const isTextCandidate =
-    file.type.startsWith("text/") || lower.endsWith(".txt") || lower.endsWith(".md");
+    file.type.startsWith("text/") ||
+    lower.endsWith(".txt") ||
+    lower.endsWith(".md") ||
+    lower.endsWith(".csv");
   const hasNullBytes = buffer.includes(0);
   if (isTextCandidate && !hasNullBytes) {
     const textContent = buffer.toString("utf8").slice(0, 20000).trim();
@@ -191,6 +237,6 @@ export async function validateUploadedCaseAttachment(
   }
 
   throw new Error(
-    "Attachment failed signature inspection. Accepted formats: PDF, JPG, PNG, or TXT notes."
+    "Attachment failed signature inspection. Accepted formats: PDF, DOCX, JPG, PNG, WEBP, or TXT."
   );
 }

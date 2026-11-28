@@ -26,6 +26,7 @@ export async function POST(
       caseId: auth.caseId,
       prompt: parsed.data.prompt,
       selectedDocumentIds: parsed.data.selectedDocumentIds,
+      focusedDocumentName: parsed.data.focusedDocumentName,
     });
 
     if (!result) {

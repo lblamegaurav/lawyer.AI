@@ -232,11 +232,28 @@ export function UserAskAiClient({
 
         {/* Main Chat Area */}
         <main className="flex-1 flex flex-col bg-offwhite overflow-hidden">
-          <div className="px-6 py-4 border-b border-border-warm bg-surface-white shrink-0">
-            <h1 className="text-lg font-semibold text-ink-black">Ask AI</h1>
-            <p className="text-xs text-ink-muted mt-0.5">
-              Plain-language answers tailored to your cases and uploaded files.
-            </p>
+          <div className="px-6 py-4 border-b border-border-warm bg-surface-white flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div>
+              <h1 className="text-lg font-semibold text-ink-black">Ask AI</h1>
+              <p className="text-xs text-ink-muted mt-0.5">
+                Plain-language answers powered by Gemini on your uploaded documents.
+              </p>
+            </div>
+            {selectedCase && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="rounded-full border border-border-warm bg-beige px-2.5 py-1 text-[11px] font-medium text-ink-brown">
+                  {selectedCase.caseRef}
+                </span>
+                {selectedDocId && (
+                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-800">
+                    {
+                      selectedCase.documents.find((d) => d.id === selectedDocId)
+                        ?.title
+                    }
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="flex-1 overflow-y-auto p-6">

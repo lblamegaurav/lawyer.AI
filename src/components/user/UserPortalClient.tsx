@@ -396,38 +396,97 @@ export function UserPortalClient({
                       <ClientCaseStatusBadge status={activeCase.status} />
                     </div>
 
+                    {/* Visual Progress Tracker */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {[
+                        { label: "Submitted", done: true },
+                        {
+                          label: "Counsel Review",
+                          done:
+                            activeCase.status !== "new_inquiry" ||
+                            Boolean(activeCase.assignedLawyer),
+                        },
+                        {
+                          label: "Consultation",
+                          done: activeCase.appointments.length > 0,
+                        },
+                        { label: "Resolved", done: activeCase.status === "closed" },
+                      ].map((step, i) => (
+                        <div
+                          key={step.label}
+                          className={`rounded-lg border px-3 py-2 text-xs flex items-center gap-2 ${
+                            step.done
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-800 font-medium"
+                              : "border-border-warm bg-offwhite text-ink-muted"
+                          }`}
+                        >
+                          <span
+                            className={`h-4 w-4 shrink-0 rounded-full text-[10px] font-semibold flex items-center justify-center ${
+                              step.done
+                                ? "bg-emerald-600 text-white"
+                                : "bg-beige text-ink-muted"
+                            }`}
+                          >
+                            {step.done ? "✓" : i + 1}
+                          </span>
+                          <span>{step.label}</span>
+                        </div>
+                      ))}
+                    </div>
+
                     {activeCase.answers.length > 0 && (
                       <div className="rounded-lg border border-border-warm bg-offwhite p-4 space-y-2">
                         <div className="text-xs font-semibold text-ink-brown">
-                          Intake Details
+                          Submitted Answers
                         </div>
-                        {activeCase.answers.map((qa, i) => (
-                          <div key={i} className="text-xs space-y-0.5">
-                            <div className="font-medium text-ink-black">
-                              Q: {qa.question}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          {activeCase.answers.map((qa, i) => (
+                            <div
+                              key={i}
+                              className="rounded-lg border border-border-warm bg-surface-white p-3 text-xs space-y-1"
+                            >
+                              <div className="font-medium text-ink-black">
+                                {qa.question}
+                              </div>
+                              <div className="text-ink-muted">{qa.answer}</div>
                             </div>
-                            <div className="text-ink-muted">A: {qa.answer}</div>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
                     )}
 
                     {activeCase.documents.length > 0 && (
                       <div>
-                        <h4 className="text-xs font-semibold text-ink-black mb-2">
-                          Uploaded Documents
-                        </h4>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="text-xs font-semibold text-ink-black">
+                            Uploaded Documents
+                          </h4>
+                          <Link
+                            href="/user/ask-ai"
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-brown hover:underline"
+                          >
+                            <Sparkles className="h-3 w-3" />
+                            Ask AI about documents →
+                          </Link>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                           {activeCase.documents.map((doc) => (
                             <a
                               key={doc.id}
                               href={`/api/user/cases/${activeCase.id}/documents/${doc.id}/file`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-warm bg-offwhite text-xs font-medium text-ink-brown hover:bg-beige"
+                              className="flex items-center justify-between gap-2 rounded-lg border border-border-warm bg-offwhite px-3.5 py-2.5 text-xs hover:bg-beige transition-colors"
                             >
-                              <FileText className="h-3.5 w-3.5" />
-                              {doc.title}
+                              <div className="flex items-center gap-2 min-w-0">
+                                <FileText className="h-4 w-4 shrink-0 text-ink-brown" />
+                                <span className="font-medium text-ink-black truncate">
+                                  {doc.title}
+                                </span>
+                              </div>
+                              <span className="shrink-0 rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800">
+                                {doc.extractionStatus}
+                              </span>
                             </a>
                           ))}
                         </div>
@@ -828,7 +887,7 @@ export function UserPortalClient({
             <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
               {attachments.length === 0 ? (
                 <p className="text-xs text-ink-muted text-center py-6">
-                  Attach contracts, notices, or ID proofs (PDF, JPG, PNG, TXT).
+                  Attach PDF, DOCX, JPG, PNG, or TXT files.
                 </p>
               ) : (
                 attachments.map((att) => (
@@ -864,7 +923,7 @@ export function UserPortalClient({
                 ref={fileInputRef}
                 type="file"
                 multiple
-                accept=".pdf,.jpg,.jpeg,.png,.txt,.md"
+                accept=".pdf,.docx,.jpg,.jpeg,.png,.webp,.txt,.md,.csv"
                 onChange={handleAttachFiles}
                 className="hidden"
               />

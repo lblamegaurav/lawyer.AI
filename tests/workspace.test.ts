@@ -7,10 +7,13 @@ import { getLawyerShowcaseCases } from "@/lib/cases/showcase";
 import {
   applyWorkspaceMutation,
   createCaseNoteDocument,
+  generateLawyerCaseAnalysis,
+  generateLawyerCaseOverview,
   getCaseWorkspaceBundle,
   runCaseAiConversation,
   toggleCaseDocumentSelection,
 } from "@/lib/cases/workspace";
+import { extractDocumentText } from "@/lib/ai/document-extractor";
 import { MAX_DOCUMENT_BYTES, validateUploadedCaseAttachment } from "@/lib/security/file-validation";
 import { workspaceMutationSchema } from "@/lib/validation/workspace";
 
@@ -144,6 +147,26 @@ describe("3-Pane Case Workspace DAL, Ownership Isolation & Tooling", () => {
       }
     );
     expect(withAppt?.appointments[0]?.title).toBe("Settlement Strategy Call");
+
+    // Structured Overview & Initial Analysis caching
+    const overviewRes = await generateLawyerCaseOverview({
+      lawyerProfileId: lawyerId,
+      caseId: targetCase.id,
+    });
+    expect(overviewRes?.overview).toContain(targetCase.title);
+
+    const analysisRes = await generateLawyerCaseAnalysis({
+      lawyerProfileId: lawyerId,
+      caseId: targetCase.id,
+    });
+    expect(analysisRes?.analysis).toContain(targetCase.case_ref);
+
+    // Real text extraction test
+    const extractedTxt = await extractDocumentText(
+      Buffer.from("Section 482 BNSS bail application extract", "utf8"),
+      "bail_note.txt"
+    );
+    expect(extractedTxt).toContain("Section 482 BNSS");
   });
 
   it("validates uploaded case attachments via magic bytes / UTF-8 text checks", async () => {
