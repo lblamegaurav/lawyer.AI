@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #F9F8F6;
+  --bg-surface: #FFFFFF;
+  --border-hairline: #E5E4E0;
+  --ink-primary: #18181B;
+  --ink-secondary: #57534E;
+  --accent-primary: #2B5B84;
+  --accent-primary-hover: #22496A;
+  --accent-tint: #EFF4F8;
+
+  --status-active-fg: #2D5A3C;
+  --status-active-bg: #F0F5F1;
+  --status-pending-fg: #7C5824;
+  --status-pending-bg: #F8F4EC;
+  --status-rejected-fg: #8C3B32;
+  --status-rejected-bg: #F9F1F0;
+}
+
+@theme inline {
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--ink-primary);
+  --color-surface: var(--bg-surface);
+  --color-border: var(--border-hairline);
+  --color-muted: var(--ink-secondary);
+  --color-accent: var(--accent-primary);
+  --color-accent-tint: var(--accent-tint);
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+* {
+  border-color: var(--border-hairline);
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: #EFF4F8;
+  color: #18181B;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #2B5B84;
+  outline-offset: 1px;
+}

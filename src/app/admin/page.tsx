@@ -1,0 +1,26 @@
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { AdminLoginGate } from "@/components/admin/AdminLoginGate";
+import { requireAdminSessionFromRequest } from "@/lib/security/admin-session";
+
+async function AdminGateWrapper() {
+  const session = await requireAdminSessionFromRequest();
+  if (session) {
+    redirect("/admin/dashboard");
+  }
+  return <AdminLoginGate />;
+}
+
+export default function AdminLoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-[#F9F8F6] font-mono text-xs uppercase tracking-[0.12em] text-[#57534E]">
+          INITIALIZING SECURITY GATE...
+        </div>
+      }
+    >
+      <AdminGateWrapper />
+    </Suspense>
+  );
+}
