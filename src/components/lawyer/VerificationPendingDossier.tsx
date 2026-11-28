@@ -20,6 +20,7 @@ export function VerificationPendingDossier({ context }: { context: LawyerContext
         day: "2-digit",
         month: "short",
         year: "numeric",
+        timeZone: "Asia/Kolkata",
       })}`,
       state: "complete" as const,
     },

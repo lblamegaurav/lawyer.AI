@@ -20,6 +20,7 @@ export function formatTabularDate(isoOrDate: string): string {
     month: "short",
     day: "2-digit",
     year: "numeric",
+    timeZone: "Asia/Kolkata",
   });
 }
 
@@ -29,5 +30,6 @@ export function formatTimeShort(iso: string): string {
   return date.toLocaleTimeString("en-IN", {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "Asia/Kolkata",
   });
 }
