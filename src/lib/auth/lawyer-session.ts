@@ -5,7 +5,9 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/env";
 import {
   LOCAL_LAWYER_SESSION_COOKIE,
+  LOCAL_USER_SESSION_COOKIE,
   readLocalDb,
+  verifyLocalClientUserJwt,
   verifyLocalLawyerSessionJwt,
 } from "@/lib/local-store/db";
 
@@ -205,7 +207,22 @@ export async function requireLawyerRouteAccess(
 ): Promise<LawyerContext> {
   const context = await getAuthenticatedLawyerContext();
   if (!context) {
-    redirect("/");
+    if (!isSupabaseConfigured()) {
+      const cookieStore = await cookies();
+      const userToken = cookieStore.get(LOCAL_USER_SESSION_COOKIE)?.value;
+      if (userToken && (await verifyLocalClientUserJwt(userToken))) {
+        redirect("/user");
+      }
+    } else {
+      const supabase = await createSupabaseServerClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (user) {
+        redirect("/user");
+      }
+    }
+    redirect("/lawyer");
   }
 
   if (!allowedStatuses.includes(context.profile.verification_status)) {

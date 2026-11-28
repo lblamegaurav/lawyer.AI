@@ -23,6 +23,10 @@ import {
 } from "@/lib/security/admin-session";
 import {
   createLocalSignedVaultToken,
+  signLocalClientUserJwt,
+  signLocalLawyerSessionJwt,
+  verifyLocalClientUserJwt,
+  verifyLocalLawyerSessionJwt,
   verifyLocalSignedVaultToken,
 } from "@/lib/local-store/db";
 
@@ -198,5 +202,22 @@ describe("Cryptographic & File Security Controls", () => {
       -5
     );
     expect(verifyLocalSignedVaultToken(expiredToken)).toBeNull();
+  });
+
+  it("isolates Google user JWTs from lawyer JWTs", async () => {
+    process.env.OTP_SIGNING_SECRET =
+      "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+    const userJwt = await signLocalClientUserJwt({
+      userId: "user-123",
+      email: "citizen@gmail.com",
+      fullName: "Citizen User",
+      avatarUrl: null,
+    });
+    const lawyerJwt = await signLocalLawyerSessionJwt("lawyer-456");
+
+    expect((await verifyLocalClientUserJwt(userJwt))?.email).toBe("citizen@gmail.com");
+    expect(await verifyLocalLawyerSessionJwt(userJwt)).toBeNull();
+    expect(await verifyLocalClientUserJwt(lawyerJwt)).toBeNull();
   });
 });

@@ -67,6 +67,24 @@ export function isDevOtpPreviewEnabled(): boolean {
   );
 }
 
+export function isGoogleOAuthConfigured(): boolean {
+  const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+  return Boolean(
+    clientId &&
+      clientSecret &&
+      isRealValue(clientId, ["your-google-client-id"]) &&
+      isRealValue(clientSecret, ["your-google-client-secret"])
+  );
+}
+
+export function getGoogleOAuthEnv() {
+  return {
+    clientId: requireEnv("GOOGLE_CLIENT_ID"),
+    clientSecret: requireEnv("GOOGLE_CLIENT_SECRET"),
+  };
+}
+
 export function isSecureRequest(request?: Request): boolean {
   if (request) {
     const forwardedProto = request.headers

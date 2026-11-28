@@ -15,6 +15,16 @@ import { getOtpSigningSecret } from "@/lib/env";
 import { constantTimeEqual } from "@/lib/security/crypto";
 
 export const LOCAL_LAWYER_SESSION_COOKIE = "lexverify_local_session";
+export const LOCAL_USER_SESSION_COOKIE = "lexverify_user_session";
+
+export interface LocalClientUserRow {
+  id: string;
+  email: string;
+  full_name: string | null;
+  avatar_url: string | null;
+  provider: "google";
+  created_at: string;
+}
 
 export interface LocalUserRow extends LawyerUserRecord {
   password_hash: string;
@@ -66,6 +76,7 @@ export interface LocalAdminAttemptRow {
 
 export interface LocalRegistryDb {
   users: LocalUserRow[];
+  client_users: LocalClientUserRow[];
   lawyer_profiles: LawyerProfileRecord[];
   lawyer_documents: LocalDocumentRow[];
   cases_showcase: CaseShowcaseRecord[];
@@ -88,6 +99,7 @@ export function getVaultDirPath(): string {
 
 const EMPTY_DB: LocalRegistryDb = {
   users: [],
+  client_users: [],
   lawyer_profiles: [],
   lawyer_documents: [],
   cases_showcase: [],
@@ -112,6 +124,7 @@ export async function readLocalDb(): Promise<LocalRegistryDb> {
   const parsed = JSON.parse(raw) as Partial<LocalRegistryDb>;
   return {
     users: parsed.users ?? [],
+    client_users: parsed.client_users ?? [],
     lawyer_profiles: parsed.lawyer_profiles ?? [],
     lawyer_documents: parsed.lawyer_documents ?? [],
     cases_showcase: parsed.cases_showcase ?? [],
@@ -243,6 +256,58 @@ export async function verifyLocalLawyerSessionJwt(
       return null;
     }
     return { userId: payload.sub };
+  } catch {
+    return null;
+  }
+}
+
+export interface LocalClientUserSessionPayload {
+  userId: string;
+  email: string;
+  fullName: string | null;
+  avatarUrl: string | null;
+}
+
+export async function signLocalClientUserJwt(
+  user: LocalClientUserSessionPayload
+): Promise<string> {
+  const key = new TextEncoder().encode(getOtpSigningSecret());
+  return new SignJWT({
+    role: "user",
+    email: user.email,
+    fullName: user.fullName,
+    avatarUrl: user.avatarUrl,
+  })
+    .setProtectedHeader({ alg: "HS256", typ: "JWT" })
+    .setIssuer("lexverify-local-user")
+    .setSubject(user.userId)
+    .setIssuedAt()
+    .setExpirationTime("7d")
+    .sign(key);
+}
+
+export async function verifyLocalClientUserJwt(
+  token: string
+): Promise<LocalClientUserSessionPayload | null> {
+  if (!token) return null;
+  try {
+    const key = new TextEncoder().encode(getOtpSigningSecret());
+    const { payload } = await jwtVerify(token, key, {
+      issuer: "lexverify-local-user",
+    });
+    if (
+      payload.role !== "user" ||
+      typeof payload.sub !== "string" ||
+      typeof payload.email !== "string"
+    ) {
+      return null;
+    }
+    return {
+      userId: payload.sub,
+      email: payload.email,
+      fullName: typeof payload.fullName === "string" ? payload.fullName : null,
+      avatarUrl: typeof payload.avatarUrl === "string" ? payload.avatarUrl : null,
+    };
   } catch {
     return null;
   }

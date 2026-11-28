@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { LOGIN_CHALLENGE_COOKIE } from "@/app/api/auth/login/route";
-import { LOCAL_LAWYER_SESSION_COOKIE } from "@/lib/local-store/db";
+import {
+  LOCAL_LAWYER_SESSION_COOKIE,
+  LOCAL_USER_SESSION_COOKIE,
+} from "@/lib/local-store/db";
 
 export async function POST() {
   try {
@@ -13,6 +16,7 @@ export async function POST() {
     const response = NextResponse.json({ success: true });
     response.cookies.delete(LOGIN_CHALLENGE_COOKIE);
     response.cookies.delete(LOCAL_LAWYER_SESSION_COOKIE);
+    response.cookies.delete(LOCAL_USER_SESSION_COOKIE);
     return response;
   } catch (err) {
     return NextResponse.json(

@@ -14,6 +14,8 @@ import {
 } from "@/lib/security/admin-session";
 import {
   LOCAL_LAWYER_SESSION_COOKIE,
+  LOCAL_USER_SESSION_COOKIE,
+  verifyLocalClientUserJwt,
   verifyLocalLawyerSessionJwt,
 } from "@/lib/local-store/db";
 
@@ -117,13 +119,17 @@ export async function proxy(request: NextRequest) {
   }
 
   // --------------------------------------------------------------------------
-  // 2. Public & Lawyer Portal Routes
+  // 2. Public, User & Lawyer Portal Routes
   // --------------------------------------------------------------------------
   const isProtectedLawyerPage =
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/verification-pending") ||
     pathname.startsWith("/verification-rejected") ||
     pathname.startsWith("/account-suspended");
+
+  const isProtectedUserPage =
+    pathname === "/user" ||
+    (pathname.startsWith("/user/") && pathname !== "/user/login");
 
   if (!isSupabaseConfigured()) {
     if (isProtectedLawyerPage) {
@@ -132,7 +138,16 @@ export async function proxy(request: NextRequest) {
         ? await verifyLocalLawyerSessionJwt(localToken)
         : null;
       if (!localSession) {
-        return NextResponse.redirect(new URL("/", request.url));
+        return NextResponse.redirect(new URL("/lawyer", request.url));
+      }
+    }
+    if (isProtectedUserPage) {
+      const userToken = request.cookies.get(LOCAL_USER_SESSION_COOKIE)?.value;
+      const userSession = userToken
+        ? await verifyLocalClientUserJwt(userToken)
+        : null;
+      if (!userSession) {
+        return NextResponse.redirect(new URL("/user/login", request.url));
       }
     }
     return NextResponse.next({ request });
@@ -167,7 +182,17 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (isProtectedLawyerPage && !user) {
-    return NextResponse.redirect(new URL("/", request.url));
+    return NextResponse.redirect(new URL("/lawyer", request.url));
+  }
+
+  if (isProtectedUserPage && !user) {
+    const userToken = request.cookies.get(LOCAL_USER_SESSION_COOKIE)?.value;
+    const userSession = userToken
+      ? await verifyLocalClientUserJwt(userToken)
+      : null;
+    if (!userSession) {
+      return NextResponse.redirect(new URL("/user/login", request.url));
+    }
   }
 
   return response;

@@ -34,13 +34,22 @@ describe("Status Routing, RBAC Isolation & Zero Public Admin Exposure", () => {
     expect(dashRes.status).toBe(307);
     expect(dashRes.headers.get("location")).toBe("http://localhost:3000/admin");
     expect(dashRes.headers.get("x-robots-tag")).toContain("noindex");
+
+    const userReq = new NextRequest("http://localhost:3000/user");
+    const userRes = await proxy(userReq);
+    expect(userRes.status).toBe(307);
+    expect(userRes.headers.get("location")).toBe("http://localhost:3000/user/login");
   });
 
-  it("ensures public and lawyer UI files contain zero links or references to /admin", () => {
+  it("ensures public, user, and lawyer UI files contain zero links or references to /admin", () => {
     const publicFiles = [
       "src/app/page.tsx",
+      "src/app/lawyer/page.tsx",
+      "src/app/user/login/page.tsx",
+      "src/app/user/page.tsx",
       "src/components/ui/PortalHeader.tsx",
       "src/components/auth/AuthPalette.tsx",
+      "src/components/auth/UserGoogleLoginCard.tsx",
       "src/components/auth/LawyerLoginForm.tsx",
       "src/components/auth/LawyerRegisterForm.tsx",
       "src/components/lawyer/VerifiedDashboardClient.tsx",
