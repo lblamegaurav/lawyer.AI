@@ -45,6 +45,11 @@ describe("Status Routing, RBAC Isolation & Zero Public Admin Exposure", () => {
     const askAiRes = await proxy(askAiReq);
     expect(askAiRes.status).toBe(307);
     expect(askAiRes.headers.get("location")).toBe("http://localhost:3000/user/login");
+
+    const clientDashReq = new NextRequest("http://localhost:3000/client/dashboard");
+    const clientDashRes = await proxy(clientDashReq);
+    expect(clientDashRes.status).toBe(307);
+    expect(clientDashRes.headers.get("location")).toBe("http://localhost:3000/user/login");
   });
 
   it("ensures public, user, and lawyer UI files contain zero links or references to /admin", () => {
@@ -53,8 +58,12 @@ describe("Status Routing, RBAC Isolation & Zero Public Admin Exposure", () => {
       "src/app/lawyer/page.tsx",
       "src/app/user/login/page.tsx",
       "src/app/user/page.tsx",
+      "src/app/user/cases/[id]/page.tsx",
       "src/app/user/ask-ai/page.tsx",
+      "src/app/client/dashboard/page.tsx",
+      "src/app/client/cases/[id]/page.tsx",
       "src/components/user/UserPortalClient.tsx",
+      "src/components/user/ClientCaseWorkspaceClient.tsx",
       "src/components/user/UserAskAiClient.tsx",
       "src/components/ui/PortalHeader.tsx",
       "src/components/auth/AuthPalette.tsx",

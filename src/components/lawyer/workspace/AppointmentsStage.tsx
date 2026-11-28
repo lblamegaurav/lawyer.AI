@@ -151,6 +151,10 @@ export function AppointmentsStage({
                   className={`rounded-lg border px-2 py-0.5 font-mono text-[10px] uppercase ${
                     appt.status === "Confirmed"
                       ? "border-[#a7f3d0] bg-[#ecfdf5] text-[#166534]"
+                      : appt.status === "Reschedule Requested"
+                      ? "border-amber-200 bg-amber-50 text-amber-800"
+                      : appt.status === "Cancelled"
+                      ? "border-red-200 bg-red-50 text-red-800"
                       : appt.status === "Completed"
                       ? "border-[#dfd7ca] bg-[#faf8f5] text-[#6e5d53]"
                       : "border-[#dfd7ca] bg-[#f2ede4] text-[#2c1e16]"
@@ -170,10 +174,16 @@ export function AppointmentsStage({
               {appt.notes && (
                 <p className="text-xs text-[#6e5d53]">{appt.notes}</p>
               )}
+              {appt.rescheduleNote && (
+                <p className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] text-amber-900">
+                  Client note: {appt.rescheduleNote}
+                </p>
+              )}
             </div>
 
             <div className="flex shrink-0 flex-wrap gap-2">
-              {appt.status === "Proposed" && (
+              {(appt.status === "Proposed" ||
+                appt.status === "Reschedule Requested") && (
                 <button
                   type="button"
                   onClick={() => void onUpdateStatus(appt.id, "Confirmed")}

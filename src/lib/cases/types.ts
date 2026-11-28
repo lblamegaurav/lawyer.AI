@@ -49,7 +49,12 @@ export interface CaseClientMessage {
   senderName: string;
   body: string;
   attachmentTitle?: string | null;
-  readStatus: "Read" | "Delivered";
+  attachmentDocId?: string | null;
+  readStatus: "Sent" | "Delivered" | "Read";
+  deletedForClient?: boolean;
+  deletedForLawyer?: boolean;
+  deletedForEveryone?: boolean;
+  deletedAt?: string | null;
   createdAt: string;
 }
 
@@ -60,6 +65,7 @@ export interface CaseRecordEntry {
   filingDate: string;
   referenceNo: string;
   notes: string;
+  isPrivate?: boolean;
 }
 
 export interface CaseResultEntry {
@@ -97,8 +103,14 @@ export interface CaseAppointmentEntry {
   date: string;
   timeSlot: string;
   mode: "In-Person Chambers" | "Video Consultation";
-  status: "Proposed" | "Confirmed" | "Completed";
+  status:
+    | "Proposed"
+    | "Confirmed"
+    | "Reschedule Requested"
+    | "Completed"
+    | "Cancelled";
   notes: string;
+  rescheduleNote?: string | null;
 }
 
 export interface CaseSavedOutput {

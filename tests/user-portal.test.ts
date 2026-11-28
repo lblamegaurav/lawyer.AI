@@ -9,10 +9,14 @@ import { applyWorkspaceMutation, getCaseWorkspaceBundle } from "@/lib/cases/work
 import { makeDefaultProfile, mutateLocalDb } from "@/lib/local-store/db";
 import { validateUploadedCaseAttachment } from "@/lib/security/file-validation";
 import {
+  addClientCaseDocument,
   createClientUserCase,
+  deleteClientMessageForUser,
+  getClientCaseById,
   getClientUserCases,
   listClientAiConversations,
   listVerifiedLawyersForUser,
+  respondToClientAppointment,
   runClientAskAi,
   sendClientMessageToLawyer,
 } from "@/lib/user/portal";
@@ -143,17 +147,86 @@ describe("User Portal Per-Account Isolation, Live Lawyer Sync & Ask AI", () => {
       notes: "Keep bank RTGS receipts handy",
     });
 
-    await sendClientMessageToLawyer({
+    // Lawyer saves private scratchpad, public hearing, public order & responds
+    await applyWorkspaceMutation(profile.id, created.id, "Adv. Vikram Sen", {
+      action: "save_records_meta",
+      vakalatnamaStatus: "Executed by Client",
+      scratchpad: "SECRET_COUNSEL_ONLY_NOTES_XYZ",
+    });
+    await applyWorkspaceMutation(profile.id, created.id, "Adv. Vikram Sen", {
+      action: "add_hearing",
+      date: "2026-12-18",
+      time: "11:00 AM",
+      courtRoom: "Court No. 14",
+      bench: "Hon'ble Justice R.K. Verma",
+      stage: "Notice Stage",
+      actionItem: "Carry lease copy",
+    });
+    await applyWorkspaceMutation(profile.id, created.id, "Adv. Vikram Sen", {
+      action: "add_result",
+      orderTitle: "Notice Issued to Landlord",
+      courtName: "District Consumer Commission",
+      bench: "Bench II",
+      orderDate: "2026-11-29",
+      outcome: "Notice Issued",
+      summary: "Notice returnable in 3 weeks.",
+      operativeOrder: "Issue formal notice to Opposite Party.",
+    });
+
+    const sentMsg = await sendClientMessageToLawyer({
       clientUser: userA,
       caseId: created.id,
       body: "Thank you, confirmed for 4 PM.",
     });
+    expect(sentMsg).not.toBeNull();
+
+    // Verify private scratchpad never leaks to client APIs
+    const liveCaseForA = await getClientCaseById(userA.id, created.id);
+    expect(liveCaseForA).not.toBeNull();
+    expect(JSON.stringify(liveCaseForA)).not.toContain("SECRET_COUNSEL_ONLY_NOTES_XYZ");
+    expect(liveCaseForA?.hearings.length).toBe(1);
+    expect(liveCaseForA?.results[0]?.orderTitle).toBe("Notice Issued to Landlord");
+
+    // Client confirms appointment & uploads additional document anytime
+    const appts = await respondToClientAppointment({
+      clientUserId: userA.id,
+      caseId: created.id,
+      appointmentId: created.appointments[0]?.id ?? liveCaseForA!.appointments[0].id,
+      status: "Confirmed",
+    });
+    expect(appts?.[0]?.status).toBe("Confirmed");
+
+    const extraFile = new File(
+      ["RTGS receipt Rs 1,80,000 paid on 01 Jan 2025."],
+      "RTGS_Receipt.txt",
+      { type: "text/plain" }
+    );
+    const extraValidated = await validateUploadedCaseAttachment(extraFile);
+    await addClientCaseDocument({
+      clientUser: userA,
+      caseId: created.id,
+      validated: extraValidated,
+    });
+
+    const updatedLawyerBundle = await getCaseWorkspaceBundle(profile.id, created.id);
+    expect(
+      updatedLawyerBundle?.documents.some((d) => d.title === "RTGS_Receipt.txt")
+    ).toBe(true);
+    expect(updatedLawyerBundle?.workspace.ai_analysis).toBeTruthy();
+
+    // Soft-delete message for everyone
+    if (sentMsg) {
+      const remaining = await deleteClientMessageForUser({
+        clientUserId: userA.id,
+        caseId: created.id,
+        messageId: sentMsg.id,
+        mode: "for_everyone",
+      });
+      expect(remaining?.some((m) => m.id === sentMsg.id && m.deletedForEveryone)).toBe(true);
+    }
 
     const refreshedForA = await getClientUserCases(userA.id);
     expect(refreshedForA[0].appointments[0]?.title).toBe("Deposit Recovery Call");
-    expect(refreshedForA[0].messages.some((m) => m.body.includes("confirmed for 4 PM"))).toBe(
-      true
-    );
 
     // Ask AI isolation per user
     const aiRes = await runClientAskAi({
@@ -162,6 +235,7 @@ describe("User Portal Per-Account Isolation, Live Lawyer Sync & Ask AI", () => {
       caseId: created.id,
     });
     expect(aiRes.answer).toContain(created.caseRef);
+    expect(aiRes.answer).not.toContain("SECRET_COUNSEL_ONLY_NOTES_XYZ");
 
     expect((await listClientAiConversations(userA.id)).length).toBe(1);
     expect((await listClientAiConversations(userB.id)).length).toBe(0);

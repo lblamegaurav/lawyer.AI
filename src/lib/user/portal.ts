@@ -2,14 +2,22 @@ import crypto from "node:crypto";
 import type { AuthenticatedClientUser } from "@/lib/auth/user-session";
 import type { CaseShowcaseRecord } from "@/lib/auth/lawyer-session";
 import { inferCourtLevelForCategory } from "@/lib/cases/intake";
+import {
+  CASE_CATEGORIES,
+} from "@/lib/constants/legal-data";
 import type {
   CaseAppointmentEntry,
   CaseClientMessage,
   CaseDocumentRecord,
+  CaseHearingEntry,
+  CaseRecordEntry,
+  CaseResultEntry,
   CaseWorkspaceState,
   ClientAiConversationRecord,
   ClientAiMessage,
+  VakalatnamaStatus,
 } from "@/lib/cases/types";
+import { triggerCaseAutoSynthesis } from "@/lib/cases/ai-synthesis";
 import { getServiceSupabaseEnv, isSupabaseConfigured } from "@/lib/env";
 import {
   mutateLocalDb,
@@ -34,6 +42,7 @@ export interface PublicVerifiedLawyer {
   experienceYears: number;
   specialty: string;
   caseCategories: string[];
+  preferredStates: string[];
   courtLevels: string[];
   sessionFeeInr: number;
   officeCity: string | null;
@@ -68,6 +77,11 @@ export interface ClientCaseRecord {
   documents: ClientCaseDocumentSummary[];
   messages: CaseClientMessage[];
   appointments: CaseAppointmentEntry[];
+  hearings: CaseHearingEntry[];
+  results: CaseResultEntry[];
+  records: CaseRecordEntry[];
+  vakalatnamaStatus: VakalatnamaStatus;
+  aiSummary: string | null;
 }
 
 function mapLawyerProjection(params: {
@@ -77,6 +91,7 @@ function mapLawyerProjection(params: {
   barEnrollmentNumber: string;
   yearOfEnrollment: number;
   caseCategories: string[];
+  preferredStates?: string[];
   courtLevels: string[];
   sessionFeeInr?: number | null;
   officeCity?: string | null;
@@ -93,8 +108,9 @@ function mapLawyerProjection(params: {
     stateBarCouncil: params.stateBarCouncil,
     barEnrollmentNumber: params.barEnrollmentNumber,
     experienceYears: Math.max(1, currentYear - params.yearOfEnrollment),
-    specialty: params.caseCategories[0] || "Civil & Commercial Litigation",
+    specialty: params.caseCategories[0] || CASE_CATEGORIES[0],
     caseCategories: params.caseCategories,
+    preferredStates: params.preferredStates ?? [],
     courtLevels: params.courtLevels,
     sessionFeeInr: params.sessionFeeInr ?? 2500,
     officeCity: params.officeCity ?? null,
@@ -118,6 +134,7 @@ export async function listVerifiedLawyersForUser(): Promise<PublicVerifiedLawyer
           barEnrollmentNumber: profile.bar_enrollment_number,
           yearOfEnrollment: profile.year_of_enrollment,
           caseCategories: profile.case_categories,
+          preferredStates: profile.preferred_states,
           courtLevels: profile.court_levels,
           sessionFeeInr: profile.session_fee_inr,
           officeCity: profile.office_city,
@@ -132,7 +149,7 @@ export async function listVerifiedLawyersForUser(): Promise<PublicVerifiedLawyer
   const { data } = await adminClient
     .from("lawyer_profiles")
     .select(
-      "id, user_id, state_bar_council, bar_enrollment_number, year_of_enrollment, case_categories, court_levels, session_fee_inr, office_city, bio, languages_spoken, rating, users(full_name)"
+      "id, user_id, state_bar_council, bar_enrollment_number, year_of_enrollment, case_categories, preferred_states, court_levels, session_fee_inr, office_city, bio, languages_spoken, rating, users(full_name)"
     )
     .eq("verification_status", "active")
     .order("verified_at", { ascending: false });
@@ -146,6 +163,7 @@ export async function listVerifiedLawyersForUser(): Promise<PublicVerifiedLawyer
       barEnrollmentNumber: row.bar_enrollment_number,
       yearOfEnrollment: row.year_of_enrollment,
       caseCategories: row.case_categories ?? [],
+      preferredStates: row.preferred_states ?? [],
       courtLevels: row.court_levels ?? [],
       sessionFeeInr: row.session_fee_inr,
       officeCity: row.office_city,
@@ -163,6 +181,13 @@ function buildClientCaseProjection(params: {
   lawyersMap: Map<string, PublicVerifiedLawyer>;
 }): ClientCaseRecord {
   const { caseRow, docs, workspace, lawyersMap } = params;
+  // Privacy barrier: only surface Client Uploads (never private Lawyer Notes or scratchpad)
+  const clientSafeDocs = docs.filter((d) => d.source_tag === "Client Upload");
+  const visibleMessages = (workspace?.client_messages ?? []).filter(
+    (m) => !m.deletedForClient
+  );
+  const publicRecords = (workspace?.records ?? []).filter((r) => !r.isPrivate);
+
   return {
     id: caseRow.id,
     caseRef: caseRow.case_ref,
@@ -176,7 +201,7 @@ function buildClientCaseProjection(params: {
       ? lawyersMap.get(caseRow.lawyer_profile_id) ?? null
       : null,
     answers: caseRow.intake_answers ?? [],
-    documents: docs.map((d) => ({
+    documents: clientSafeDocs.map((d) => ({
       id: d.id,
       title: d.title,
       docType: d.doc_type,
@@ -187,8 +212,13 @@ function buildClientCaseProjection(params: {
       extractionStatus: d.extraction_status ?? "completed",
       createdAt: d.created_at,
     })),
-    messages: workspace?.client_messages ?? [],
+    messages: visibleMessages,
     appointments: workspace?.appointments ?? [],
+    hearings: workspace?.hearings ?? [],
+    results: workspace?.results ?? [],
+    records: publicRecords,
+    vakalatnamaStatus: workspace?.vakalatnama_status ?? "Not Filed",
+    aiSummary: workspace?.ai_analysis ?? workspace?.ai_overview ?? null,
   };
 }
 
@@ -252,6 +282,86 @@ export async function getClientUserCases(
       lawyersMap,
     })
   );
+}
+
+export async function getClientCaseById(
+  clientUserId: string,
+  caseId: string
+): Promise<ClientCaseRecord | null> {
+  const lawyers = await listVerifiedLawyersForUser();
+  const lawyersMap = new Map(lawyers.map((l) => [l.id, l]));
+
+  if (!isSupabaseConfigured()) {
+    return mutateLocalDb((db) => {
+      const caseRow = db.cases_showcase.find(
+        (c) => c.id === caseId && c.client_user_id === clientUserId
+      );
+      if (!caseRow) return null;
+
+      const docs = db.case_documents.filter((d) => d.case_id === caseId);
+      const workspace =
+        db.case_workspaces.find((w) => w.case_id === caseId) ?? null;
+
+      if (workspace) {
+        let dirty = false;
+        workspace.client_messages = workspace.client_messages.map((m) => {
+          if (m.sender === "lawyer" && m.readStatus !== "Read") {
+            dirty = true;
+            return { ...m, readStatus: "Read" };
+          }
+          return m;
+        });
+        if (dirty) {
+          workspace.updated_at = new Date().toISOString();
+        }
+      }
+
+      return buildClientCaseProjection({ caseRow, docs, workspace, lawyersMap });
+    });
+  }
+
+  const adminClient = createSupabaseAdminClient();
+  const { data: caseRowData } = await adminClient
+    .from("cases_showcase")
+    .select("*")
+    .eq("id", caseId)
+    .eq("client_user_id", clientUserId)
+    .maybeSingle();
+
+  if (!caseRowData) return null;
+  const caseRow = caseRowData as CaseShowcaseRecord;
+
+  const [docsRes, wsRes] = await Promise.all([
+    adminClient
+      .from("case_documents")
+      .select("*")
+      .eq("case_id", caseId)
+      .order("created_at", { ascending: true }),
+    adminClient
+      .from("case_workspaces")
+      .select("*")
+      .eq("case_id", caseId)
+      .maybeSingle(),
+  ]);
+
+  const workspace = (wsRes.data as CaseWorkspaceState | null) ?? null;
+  if (workspace && workspace.client_messages.some((m) => m.sender === "lawyer" && m.readStatus !== "Read")) {
+    const marked = workspace.client_messages.map((m) =>
+      m.sender === "lawyer" ? { ...m, readStatus: "Read" as const } : m
+    );
+    workspace.client_messages = marked;
+    await adminClient
+      .from("case_workspaces")
+      .update({ client_messages: marked })
+      .eq("case_id", caseId);
+  }
+
+  return buildClientCaseProjection({
+    caseRow,
+    docs: (docsRes.data ?? []) as CaseDocumentRecord[],
+    workspace,
+    lawyersMap,
+  });
 }
 
 export async function createClientUserCase(params: {
@@ -478,11 +588,20 @@ export async function createClientUserCase(params: {
       db.case_workspaces.push(initialWorkspaceSeed);
     });
 
+    const synth = await triggerCaseAutoSynthesis(caseId);
+    const updatedWorkspace: CaseWorkspaceState = synth
+      ? {
+          ...initialWorkspaceSeed,
+          ai_analysis: synth.synthesis,
+          ai_overview: synth.synthesis,
+        }
+      : initialWorkspaceSeed;
+
     const lawyersMap = new Map(activeLawyers.map((l) => [l.id, l]));
     return buildClientCaseProjection({
       caseRow: newRow,
       docs: initialDocsToCreate,
-      workspace: initialWorkspaceSeed,
+      workspace: updatedWorkspace,
       lawyersMap,
     });
   }
@@ -547,21 +666,178 @@ export async function createClientUserCase(params: {
     saved_outputs: initialWorkspaceSeed.saved_outputs,
   });
 
+  const synth = await triggerCaseAutoSynthesis(caseId);
+  const updatedWorkspace: CaseWorkspaceState = synth
+    ? {
+        ...initialWorkspaceSeed,
+        ai_analysis: synth.synthesis,
+        ai_overview: synth.synthesis,
+      }
+    : initialWorkspaceSeed;
+
   const lawyersMap = new Map(activeLawyers.map((l) => [l.id, l]));
   return buildClientCaseProjection({
     caseRow: insertedCase as CaseShowcaseRecord,
     docs: initialDocsToCreate,
-    workspace: initialWorkspaceSeed,
+    workspace: updatedWorkspace,
     lawyersMap,
   });
+}
+
+export async function addClientCaseDocument(params: {
+  clientUser: AuthenticatedClientUser;
+  caseId: string;
+  validated: ValidatedCaseAttachment;
+  customTitle?: string;
+}): Promise<{
+  document: ClientCaseDocumentSummary;
+  synthesis: string | null;
+} | null> {
+  const { clientUser, caseId, validated, customTitle } = params;
+  const title = customTitle?.trim() || validated.sanitizedOriginalName;
+  const nowIso = new Date().toISOString();
+
+  let targetLawyerProfileId = "";
+  if (!isSupabaseConfigured()) {
+    const db = await readLocalDb();
+    const owned = db.cases_showcase.find(
+      (c) => c.id === caseId && c.client_user_id === clientUser.id
+    );
+    if (!owned) return null;
+    targetLawyerProfileId = owned.lawyer_profile_id ?? "";
+  } else {
+    const adminClient = createSupabaseAdminClient();
+    const { data: owned } = await adminClient
+      .from("cases_showcase")
+      .select("id, lawyer_profile_id")
+      .eq("id", caseId)
+      .eq("client_user_id", clientUser.id)
+      .maybeSingle();
+    if (!owned) return null;
+    targetLawyerProfileId = owned.lawyer_profile_id ?? "";
+  }
+
+  let extractedText = validated.extractedText;
+  let extractionStatus: "completed" | "failed" = "completed";
+  let extractionError: string | null = null;
+  try {
+    extractedText = await extractDocumentText(
+      validated.buffer,
+      validated.sanitizedOriginalName
+    );
+  } catch (err) {
+    extractionStatus = "failed";
+    extractionError = err instanceof Error ? err.message : "Extraction failed.";
+  }
+
+  const storagePath = buildPrivateStoragePath(
+    clientUser.id,
+    "case_source",
+    validated.extension
+  );
+
+  let docRecord: CaseDocumentRecord;
+  if (!isSupabaseConfigured()) {
+    await writeVaultFile(storagePath, validated.buffer);
+    docRecord = {
+      id: crypto.randomUUID(),
+      case_id: caseId,
+      lawyer_profile_id: targetLawyerProfileId,
+      client_user_id: clientUser.id,
+      title,
+      doc_type: validated.docType,
+      mime_type: validated.mimeType,
+      file_size_bytes: validated.sizeBytes,
+      source_tag: "Client Upload",
+      selected_for_ai: true,
+      content_text: extractedText,
+      storage_bucket: "local-vault",
+      storage_path: storagePath,
+      extraction_status: extractionStatus,
+      extraction_error: extractionError,
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
+    await mutateLocalDb((db) => {
+      db.case_documents.push(docRecord);
+    });
+  } else {
+    const adminClient = createSupabaseAdminClient();
+    const { storageBucket } = getServiceSupabaseEnv();
+    const uploadRes = await adminClient.storage
+      .from(storageBucket)
+      .upload(storagePath, validated.buffer, {
+        contentType: validated.mimeType,
+        upsert: false,
+      });
+    if (uploadRes.error) {
+      throw new Error(`Upload failed: ${uploadRes.error.message}`);
+    }
+    const { data, error } = await adminClient
+      .from("case_documents")
+      .insert({
+        case_id: caseId,
+        lawyer_profile_id: targetLawyerProfileId || null,
+        client_user_id: clientUser.id,
+        title,
+        doc_type: validated.docType,
+        mime_type: validated.mimeType,
+        file_size_bytes: validated.sizeBytes,
+        source_tag: "Client Upload",
+        selected_for_ai: true,
+        content_text: extractedText,
+        storage_bucket: storageBucket,
+        storage_path: storagePath,
+        extraction_status: extractionStatus,
+        extraction_error: extractionError,
+      })
+      .select("*")
+      .single();
+    if (error || !data) {
+      throw new Error(error?.message ?? "Failed to save case document.");
+    }
+    docRecord = data as CaseDocumentRecord;
+  }
+
+  const synth = await triggerCaseAutoSynthesis(caseId);
+  return {
+    document: {
+      id: docRecord.id,
+      title: docRecord.title,
+      docType: docRecord.doc_type,
+      mimeType: docRecord.mime_type,
+      fileSizeBytes: docRecord.file_size_bytes,
+      sourceTag: docRecord.source_tag,
+      contentText: docRecord.content_text,
+      extractionStatus: docRecord.extraction_status ?? "completed",
+      createdAt: docRecord.created_at,
+    },
+    synthesis: synth?.synthesis ?? null,
+  };
 }
 
 export async function sendClientMessageToLawyer(params: {
   clientUser: AuthenticatedClientUser;
   caseId: string;
   body: string;
+  attachment?: ValidatedCaseAttachment | null;
+  attachmentTitle?: string | null;
 }): Promise<CaseClientMessage | null> {
   const { clientUser, caseId, body } = params;
+  let attachmentTitle = params.attachmentTitle ?? null;
+  let attachmentDocId: string | null = null;
+
+  if (params.attachment) {
+    const addedDoc = await addClientCaseDocument({
+      clientUser,
+      caseId,
+      validated: params.attachment,
+    });
+    if (!addedDoc) return null;
+    attachmentTitle = addedDoc.document.title;
+    attachmentDocId = addedDoc.document.id;
+  }
+
   const senderName =
     clientUser.fullName?.trim() || clientUser.email.split("@")[0] || "Client";
   const msg: CaseClientMessage = {
@@ -569,7 +845,8 @@ export async function sendClientMessageToLawyer(params: {
     sender: "client",
     senderName,
     body: body.trim(),
-    attachmentTitle: null,
+    attachmentTitle,
+    attachmentDocId,
     readStatus: "Delivered",
     createdAt: new Date().toISOString(),
   };
@@ -642,6 +919,145 @@ export async function sendClientMessageToLawyer(params: {
   return msg;
 }
 
+export async function deleteClientMessageForUser(params: {
+  clientUserId: string;
+  caseId: string;
+  messageId: string;
+  mode: "for_me" | "for_everyone";
+}): Promise<CaseClientMessage[] | null> {
+  const { clientUserId, caseId, messageId, mode } = params;
+  const nowIso = new Date().toISOString();
+
+  if (!isSupabaseConfigured()) {
+    return mutateLocalDb((db) => {
+      const owned = db.cases_showcase.find(
+        (c) => c.id === caseId && c.client_user_id === clientUserId
+      );
+      if (!owned) return null;
+      const ws = db.case_workspaces.find((w) => w.case_id === caseId);
+      if (!ws) return [];
+      ws.client_messages = ws.client_messages.map((m) => {
+        if (m.id !== messageId) return m;
+        if (mode === "for_everyone" && m.sender === "client") {
+          return {
+            ...m,
+            body: "Message deleted",
+            attachmentTitle: null,
+            deletedForEveryone: true,
+            deletedAt: nowIso,
+          };
+        }
+        return { ...m, deletedForClient: true };
+      });
+      ws.updated_at = nowIso;
+      return ws.client_messages.filter((m) => !m.deletedForClient);
+    });
+  }
+
+  const adminClient = createSupabaseAdminClient();
+  const { data: ownedCase } = await adminClient
+    .from("cases_showcase")
+    .select("id")
+    .eq("id", caseId)
+    .eq("client_user_id", clientUserId)
+    .maybeSingle();
+  if (!ownedCase) return null;
+
+  const { data: existingWs } = await adminClient
+    .from("case_workspaces")
+    .select("client_messages")
+    .eq("case_id", caseId)
+    .maybeSingle();
+
+  const currentMsgs = (existingWs?.client_messages ?? []) as CaseClientMessage[];
+  const nextMsgs = currentMsgs.map((m) => {
+    if (m.id !== messageId) return m;
+    if (mode === "for_everyone" && m.sender === "client") {
+      return {
+        ...m,
+        body: "Message deleted",
+        attachmentTitle: null,
+        deletedForEveryone: true,
+        deletedAt: nowIso,
+      };
+    }
+    return { ...m, deletedForClient: true };
+  });
+
+  await adminClient
+    .from("case_workspaces")
+    .update({ client_messages: nextMsgs })
+    .eq("case_id", caseId);
+
+  return nextMsgs.filter((m) => !m.deletedForClient);
+}
+
+export async function respondToClientAppointment(params: {
+  clientUserId: string;
+  caseId: string;
+  appointmentId: string;
+  status: "Confirmed" | "Reschedule Requested";
+  note?: string;
+}): Promise<CaseAppointmentEntry[] | null> {
+  const { clientUserId, caseId, appointmentId, status, note } = params;
+  const nowIso = new Date().toISOString();
+
+  if (!isSupabaseConfigured()) {
+    return mutateLocalDb((db) => {
+      const owned = db.cases_showcase.find(
+        (c) => c.id === caseId && c.client_user_id === clientUserId
+      );
+      if (!owned) return null;
+      const ws = db.case_workspaces.find((w) => w.case_id === caseId);
+      if (!ws) return [];
+      ws.appointments = ws.appointments.map((a) =>
+        a.id === appointmentId
+          ? {
+              ...a,
+              status,
+              rescheduleNote: note?.trim() || a.rescheduleNote || null,
+            }
+          : a
+      );
+      ws.updated_at = nowIso;
+      return ws.appointments;
+    });
+  }
+
+  const adminClient = createSupabaseAdminClient();
+  const { data: ownedCase } = await adminClient
+    .from("cases_showcase")
+    .select("id")
+    .eq("id", caseId)
+    .eq("client_user_id", clientUserId)
+    .maybeSingle();
+  if (!ownedCase) return null;
+
+  const { data: existingWs } = await adminClient
+    .from("case_workspaces")
+    .select("appointments")
+    .eq("case_id", caseId)
+    .maybeSingle();
+
+  const currentAppts = (existingWs?.appointments ?? []) as CaseAppointmentEntry[];
+  const nextAppts = currentAppts.map((a) =>
+    a.id === appointmentId
+      ? {
+          ...a,
+          status,
+          rescheduleNote: note?.trim() || a.rescheduleNote || null,
+        }
+      : a
+  );
+
+  await adminClient
+    .from("case_workspaces")
+    .update({ appointments: nextAppts })
+    .eq("case_id", caseId);
+
+  return nextAppts;
+}
+
 export async function readClientCaseDocumentBinary(
   clientUserId: string,
   caseId: string,
@@ -653,7 +1069,9 @@ export async function readClientCaseDocumentBinary(
       (c) => c.id === caseId && c.client_user_id === clientUserId
     );
     if (!ownedCase) return null;
-    const doc = db.case_documents.find((d) => d.id === docId && d.case_id === caseId);
+    const doc = db.case_documents.find(
+      (d) => d.id === docId && d.case_id === caseId && d.source_tag === "Client Upload"
+    );
     if (!doc) return null;
     if (!doc.storage_path) {
       return { doc, buffer: Buffer.from(doc.content_text || doc.title, "utf8") };
@@ -681,6 +1099,7 @@ export async function readClientCaseDocumentBinary(
 
   if (!docRow) return null;
   const doc = docRow as CaseDocumentRecord;
+  if (doc.source_tag !== "Client Upload") return null;
 
   if (!doc.storage_path) {
     return { doc, buffer: Buffer.from(doc.content_text || doc.title, "utf8") };
@@ -750,7 +1169,7 @@ function buildClientPlainLanguageAnswer(params: {
     return [
       `Based on your uploaded document "${docRecord.title}":`,
       "",
-      docRecord.contentText.slice(0, 600),
+      docRecord.contentText,
       "",
       "Key points to review with your lawyer:",
       "• Verify all dates, names, and monetary figures listed in the file.",
@@ -824,29 +1243,77 @@ async function maybeAskGeminiForClient(params: {
         .map((qa, i) => `Q${i + 1}: ${qa.question} -> ${qa.answer}`)
         .join("\n");
       contextParts.push(
-        `CASE (${params.caseRecord.caseRef}): ${params.caseRecord.title} (${params.caseRecord.category})\n` +
+        `CASE (${params.caseRecord.caseRef}): ${params.caseRecord.title} (${params.caseRecord.category} · ${params.caseRecord.courtLevel})\n` +
           `Description: ${params.caseRecord.description}` +
           (qaText ? `\nIntake Q&A:\n${qaText}` : "")
       );
+
+      if (params.caseRecord.hearings.length > 0) {
+        contextParts.push(
+          "HEARINGS:\n" +
+            params.caseRecord.hearings
+              .map(
+                (h) =>
+                  `- ${h.date} ${h.time} | ${h.courtRoom} | Bench: ${h.bench} | Stage: ${h.stage} (${h.status})`
+              )
+              .join("\n")
+        );
+      }
+
+      if (params.caseRecord.results.length > 0) {
+        contextParts.push(
+          "COURT ORDERS & RESULTS:\n" +
+            params.caseRecord.results
+              .map(
+                (r) =>
+                  `- ${r.orderDate} | ${r.orderTitle} (${r.outcome}) | ${r.courtName}\n  Summary: ${r.summary}\n  Operative Order: ${r.operativeOrder}`
+              )
+              .join("\n")
+        );
+      }
+
+      if (params.caseRecord.appointments.length > 0) {
+        contextParts.push(
+          "APPOINTMENTS:\n" +
+            params.caseRecord.appointments
+              .map((a) => `- ${a.date} ${a.timeSlot} | ${a.title} (${a.mode}) [${a.status}]`)
+              .join("\n")
+        );
+      }
+
+      if (params.caseRecord.records.length > 0) {
+        contextParts.push(
+          "CASE RECORDS:\n" +
+            params.caseRecord.records
+              .map((r) => `- [${r.category}] ${r.title} (${r.referenceNo}, ${r.filingDate}): ${r.notes}`)
+              .join("\n")
+        );
+      }
     }
+
     if (params.docRecord) {
       contextParts.push(
-        `UPLOADED DOCUMENT (${params.docRecord.title}):\n${params.docRecord.contentText.slice(0, 4000)}`
+        `FOCUSED UPLOADED DOCUMENT (${params.docRecord.title}):\n${params.docRecord.contentText}`
       );
+    } else if (params.caseRecord && params.caseRecord.documents.length > 0) {
+      const allDocsText = params.caseRecord.documents
+        .map((d) => `=== FILE: ${d.title} ===\n${d.contentText}`)
+        .join("\n\n");
+      contextParts.push(`ALL CLIENT CASE DOCUMENTS:\n${allDocsText}`);
     }
 
     const historyText = params.history
-      .slice(-10)
+      .slice(-25)
       .map((m) => `${m.role === "user" ? "Client" : "Assistant"}: ${m.content}`)
       .join("\n\n");
 
-    const prompt = `You are LexVerify Client Assistant, helping clients in India understand their legal matter cleanly.
+    const prompt = `You are LexVerify Client Assistant, helping clients in India understand their legal matter thoroughly and clearly.
 
-RULES:
-1. Explain concepts in crisp, simple language without jargon or walls of text.
+STRICT RULES:
+1. Explain concepts in clear, structured, plain language without unnecessary legal jargon or arbitrary word limits—give complete, thorough answers covering all relevant documents, dates, hearings, and orders.
 2. Prioritize Indian law when relevant.
-3. You provide informational help, NOT formal legal advice—advise confirming decisions with their assigned lawyer.
-4. Rely ONLY on supplied facts/documents when referring to the client's case.
+3. You provide informational clarity, NOT formal legal advice—recommend confirming major decisions with their assigned advocate.
+4. Rely ONLY on supplied non-private facts, documents, hearings, and court results. Never speculate or fabricate facts.
 
 ${contextParts.length > 0 ? `=== CASE CONTEXT ===\n${contextParts.join("\n\n")}\n\n` : ""}=== PREVIOUS MESSAGES ===
 ${historyText || "None"}
@@ -854,7 +1321,7 @@ ${historyText || "None"}
 === CLIENT QUESTION ===
 ${params.question}`;
 
-    return await generateGeminiText(prompt, 25000);
+    return await generateGeminiText(prompt, 60000);
   } catch {
     return null;
   }

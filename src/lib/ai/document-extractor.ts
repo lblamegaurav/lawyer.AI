@@ -1,5 +1,6 @@
 import mammoth from "mammoth";
 import {
+  extractDocumentWithGemini,
   extractImageTextWithGemini,
   isGeminiConfigured,
 } from "@/lib/ai/gemini";
@@ -28,6 +29,24 @@ export async function extractDocumentText(
       const data = await parser.getText();
       const header = data.total ? `[PDF Document - ${data.total} page(s)]\n` : "";
       const extracted = data.text?.trim() || "";
+      if (extracted.length >= 20) {
+        return `${header}${extracted}`;
+      }
+
+      if (isGeminiConfigured() && process.env.VITEST !== "true") {
+        try {
+          const ocrText = await extractDocumentWithGemini({
+            buffer,
+            mimeType: "application/pdf",
+          });
+          if (ocrText.trim()) {
+            return `${header}${ocrText.trim()}`;
+          }
+        } catch {
+          // Fall through cleanly if scanned PDF vision OCR is unavailable
+        }
+      }
+
       return extracted
         ? `${header}${extracted}`
         : `${header}[Scanned PDF or image-only document: ${fileName}]`;

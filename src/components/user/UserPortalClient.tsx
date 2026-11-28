@@ -2,9 +2,29 @@
 
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
-import { CalendarClock, FileText, Paperclip, Sparkles, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowRight,
+  CalendarClock,
+  Download,
+  FileText,
+  Gavel,
+  MapPin,
+  Paperclip,
+  Scale,
+  Search,
+  Sparkles,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import type { AuthenticatedClientUser } from "@/lib/auth/user-session";
 import { detectCaseCategory, getFollowUpQuestions } from "@/lib/cases/intake";
+import {
+  CASE_CATEGORIES,
+  COURT_LEVEL_TIERS,
+  PREFERRED_STATE_OPTIONS,
+} from "@/lib/constants/legal-data";
 import type {
   ClientCaseRecord,
   PublicVerifiedLawyer,
@@ -12,7 +32,7 @@ import type {
 import { PortalHeader } from "@/components/ui/PortalHeader";
 import { formatTabularDate, formatTimeShort } from "@/lib/ui/format";
 
-type ClientTab = "new" | "cases";
+type ClientTab = "new" | "cases" | "advocates";
 type IntakeStage = "theory" | "lawyers" | "questions" | "review" | "submitted";
 
 interface PendingAttachment {
@@ -62,6 +82,7 @@ export function UserPortalClient({
   initialCases: ClientCaseRecord[];
   verifiedLawyers: PublicVerifiedLawyer[];
 }) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<ClientTab>(
     initialCases.length > 0 ? "cases" : "new"
   );
@@ -73,6 +94,10 @@ export function UserPortalClient({
   // Direct message state on selected case
   const [dmInput, setDmInput] = useState("");
   const [sendingDm, setSendingDm] = useState(false);
+
+  // Additional upload in selected case card
+  const [uploadingExtra, setUploadingExtra] = useState(false);
+  const extraFileRef = useRef<HTMLInputElement | null>(null);
 
   // New Case Guided Intake state
   const [stage, setStage] = useState<IntakeStage>("theory");
@@ -93,7 +118,54 @@ export function UserPortalClient({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedCaseRef, setSubmittedCaseRef] = useState<string | null>(null);
 
+  // Verified Advocate Directory filters & Consult / Appoint Modal
+  const [filterState, setFilterState] = useState<string>("All");
+  const [filterCourt, setFilterCourt] = useState<string>("All");
+  const [filterCategory, setFilterCategory] = useState<string>("All");
+  const [filterMaxFee, setFilterMaxFee] = useState<string>("");
+  const [searchLawyer, setSearchLawyer] = useState<string>("");
+
+  const [appointLawyer, setAppointLawyer] =
+    useState<PublicVerifiedLawyer | null>(null);
+  const [appointTitle, setAppointTitle] = useState("");
+  const [appointCategory, setAppointCategory] = useState<string>(CASE_CATEGORIES[0]);
+  const [appointDesc, setAppointDesc] = useState("");
+  const [appointFiles, setAppointFiles] = useState<File[]>([]);
+  const [appointBusy, setAppointBusy] = useState(false);
+  const [appointErr, setAppointErr] = useState<string | null>(null);
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const filteredLawyers = verifiedLawyers.filter((l) => {
+    if (
+      filterState !== "All" &&
+      !l.preferredStates.includes(filterState) &&
+      !l.stateBarCouncil.toLowerCase().includes(filterState.toLowerCase())
+    ) {
+      return false;
+    }
+    if (filterCourt !== "All" && !l.courtLevels.includes(filterCourt)) {
+      return false;
+    }
+    if (
+      filterCategory !== "All" &&
+      !l.caseCategories.some((c) =>
+        c.toLowerCase().includes(filterCategory.toLowerCase())
+      )
+    ) {
+      return false;
+    }
+    const maxFeeNum = Number.parseInt(filterMaxFee.trim(), 10);
+    if (Number.isFinite(maxFeeNum) && maxFeeNum > 0 && l.sessionFeeInr > maxFeeNum) {
+      return false;
+    }
+    const q = searchLawyer.trim().toLowerCase();
+    if (q) {
+      const hay = `${l.fullName} ${l.specialty} ${l.officeCity ?? ""} ${l.caseCategories.join(" ")}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
 
   function resetIntake() {
     setStage("theory");
@@ -216,6 +288,90 @@ export function UserPortalClient({
     }
   }
 
+  async function handleAppointSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!appointLawyer || appointBusy) return;
+    setAppointErr(null);
+
+    if (appointTitle.trim().length < 3) {
+      setAppointErr("Enter a clear case title (at least 3 characters).");
+      return;
+    }
+    if (appointDesc.trim().length < 10) {
+      setAppointErr("Describe your problem in at least 10 characters.");
+      return;
+    }
+
+    setAppointBusy(true);
+    try {
+      const formData = new FormData();
+      formData.set(
+        "payload",
+        JSON.stringify({
+          title: appointTitle.trim(),
+          description: appointDesc.trim(),
+          category: appointCategory,
+          selectedLawyerProfileId: appointLawyer.id,
+          answers: [],
+        })
+      );
+      for (const file of appointFiles) {
+        formData.append("files", file);
+      }
+
+      const res = await fetch("/api/user/cases", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAppointErr(data.error ?? "Failed to appoint advocate.");
+        return;
+      }
+
+      const created = data.caseItem as ClientCaseRecord;
+      setCases((prev) => [created, ...prev]);
+      setSelectedCaseId(created.id);
+      setAppointLawyer(null);
+      setAppointTitle("");
+      setAppointDesc("");
+      setAppointFiles([]);
+      router.push(`/user/cases/${created.id}`);
+    } catch {
+      setAppointErr("Network error creating consultation case.");
+    } finally {
+      setAppointBusy(false);
+    }
+  }
+
+  async function handleExtraCaseUpload(e: ChangeEvent<HTMLInputElement>, caseId: string) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || uploadingExtra) return;
+    setUploadingExtra(true);
+    try {
+      const fd = new FormData();
+      fd.set("file", file);
+      const res = await fetch(`/api/user/cases/${caseId}/documents`, {
+        method: "POST",
+        body: fd,
+      });
+      if (res.ok) {
+        const refreshed = await fetch(`/api/user/cases/${caseId}`);
+        if (refreshed.ok) {
+          const data = await refreshed.json();
+          if (data.caseItem) {
+            setCases((prev) =>
+              prev.map((c) => (c.id === caseId ? data.caseItem : c))
+            );
+          }
+        }
+      }
+    } finally {
+      setUploadingExtra(false);
+    }
+  }
+
   async function handleSendDirectMessage(e: FormEvent, caseId: string) {
     e.preventDefault();
     const trimmed = dmInput.trim();
@@ -238,6 +394,29 @@ export function UserPortalClient({
       }
     } finally {
       setSendingDm(false);
+    }
+  }
+
+  async function handleAppointmentAction(
+    caseId: string,
+    appointmentId: string,
+    status: "Confirmed" | "Reschedule Requested"
+  ) {
+    const res = await fetch(
+      `/api/user/cases/${caseId}/appointments/${appointmentId}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      }
+    );
+    const data = await res.json();
+    if (res.ok && Array.isArray(data.appointments)) {
+      setCases((prev) =>
+        prev.map((c) =>
+          c.id === caseId ? { ...c, appointments: data.appointments } : c
+        )
+      );
     }
   }
 
@@ -282,6 +461,19 @@ export function UserPortalClient({
             My Cases ({cases.length})
           </button>
 
+          <button
+            type="button"
+            onClick={() => setActiveTab("advocates")}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              activeTab === "advocates"
+                ? "bg-ink-brown text-offwhite"
+                : "bg-beige text-ink-brown hover:bg-beige-dark"
+            }`}
+          >
+            <Scale className="h-3.5 w-3.5" />
+            Find Advocates ({verifiedLawyers.length})
+          </button>
+
           <Link
             href="/user/ask-ai"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium bg-beige text-ink-brown hover:bg-beige-dark transition-colors border border-border-warm"
@@ -296,14 +488,182 @@ export function UserPortalClient({
         </span>
       </div>
 
-      {activeTab === "cases" ? (
+      {activeTab === "advocates" ? (
+        /* VERIFIED ADVOCATES DIRECTORY WITH STATE, COURT, CATEGORY & FEE FILTERS */
+        <main className="flex-1 overflow-y-auto px-6 py-8">
+          <div className="max-w-5xl mx-auto space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h1 className="text-2xl font-semibold text-ink-black">
+                  Find &amp; Appoint a Verified Advocate
+                </h1>
+                <p className="text-sm text-ink-muted mt-0.5">
+                  Showing only Bar-verified advocates approved for client consultation.
+                </p>
+              </div>
+              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
+                {filteredLawyers.length} Verified Active
+              </span>
+            </div>
+
+            {/* Filter Bar */}
+            <div className="rounded-xl border border-border-warm bg-surface-white p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-ink-muted" />
+                <input
+                  type="text"
+                  value={searchLawyer}
+                  onChange={(e) => setSearchLawyer(e.target.value)}
+                  placeholder="Search name, city, skill..."
+                  className="w-full rounded-lg border border-border-warm bg-offwhite pl-8 pr-3 py-2 text-xs text-ink-black"
+                />
+              </div>
+
+              <select
+                value={filterState}
+                onChange={(e) => setFilterState(e.target.value)}
+                aria-label="Filter by State"
+                className="rounded-lg border border-border-warm bg-offwhite px-3 py-2 text-xs text-ink-black"
+              >
+                <option value="All">All States</option>
+                {PREFERRED_STATE_OPTIONS.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={filterCourt}
+                onChange={(e) => setFilterCourt(e.target.value)}
+                aria-label="Filter by Court Level"
+                className="rounded-lg border border-border-warm bg-offwhite px-3 py-2 text-xs text-ink-black"
+              >
+                <option value="All">All Court Levels</option>
+                {COURT_LEVEL_TIERS.map((tier) => (
+                  <option key={tier} value={tier}>
+                    {tier}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={filterCategory}
+                onChange={(e) => setFilterCategory(e.target.value)}
+                aria-label="Filter by Case Category"
+                className="rounded-lg border border-border-warm bg-offwhite px-3 py-2 text-xs text-ink-black"
+              >
+                <option value="All">All Case Categories</option>
+                {CASE_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+
+              <input
+                type="number"
+                min={0}
+                value={filterMaxFee}
+                onChange={(e) => setFilterMaxFee(e.target.value)}
+                placeholder="Max fee (₹) e.g. 3000"
+                className="rounded-lg border border-border-warm bg-offwhite px-3 py-2 text-xs text-ink-black"
+              />
+            </div>
+
+            {filteredLawyers.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-border-warm bg-surface-white p-10 text-center text-sm text-ink-muted">
+                No verified advocates match the current filters. Try clearing a filter or submit to the intake desk under <strong>+ New Case</strong>.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {filteredLawyers.map((lawyer) => (
+                  <div
+                    key={lawyer.id}
+                    className="rounded-xl border border-border-warm bg-surface-white p-5 flex flex-col justify-between shadow-sm space-y-4"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h2 className="text-base font-semibold text-ink-black">
+                            {lawyer.fullName}
+                          </h2>
+                          <p className="text-xs text-ink-muted mt-0.5">
+                            {lawyer.specialty}
+                          </p>
+                        </div>
+                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-medium text-emerald-800">
+                          ★ {lawyer.rating.toFixed(1)}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {lawyer.caseCategories.slice(0, 3).map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-md bg-beige px-2 py-0.5 text-[11px] font-medium text-ink-brown"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="space-y-1.5 border-t border-border-warm pt-3 text-xs">
+                        <div className="flex justify-between">
+                          <span className="text-ink-muted">Session Fee</span>
+                          <span className="font-mono font-semibold text-ink-black">
+                            ₹{lawyer.sessionFeeInr.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-ink-muted">Experience</span>
+                          <span className="font-medium text-ink-black">
+                            {lawyer.experienceYears} Years
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-ink-muted">Courts</span>
+                          <span className="font-medium text-ink-black truncate max-w-[160px]">
+                            {lawyer.courtLevels.join(", ")}
+                          </span>
+                        </div>
+                        {lawyer.officeCity && (
+                          <div className="flex items-center justify-between">
+                            <span className="text-ink-muted">Chamber</span>
+                            <span className="inline-flex items-center gap-1 font-medium text-ink-black">
+                              <MapPin className="h-3 w-3 text-ink-brown" />
+                              {lawyer.officeCity}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppointLawyer(lawyer);
+                        setAppointCategory(lawyer.caseCategories[0] || CASE_CATEGORIES[0]);
+                        setAppointErr(null);
+                      }}
+                      className="w-full rounded-lg bg-ink-brown px-4 py-2.5 text-xs font-semibold text-offwhite hover:bg-accent-brown-hover transition-colors"
+                    >
+                      Consult / Appoint Lawyer
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </main>
+      ) : activeTab === "cases" ? (
         <main className="flex-1 overflow-y-auto px-6 py-8">
           <div className="max-w-5xl mx-auto space-y-8">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h1 className="text-2xl font-semibold text-ink-black">Your Cases</h1>
                 <p className="text-sm text-ink-muted mt-0.5">
-                  Matters, uploads, and messages for your account.
+                  Matters, documents, court updates, and direct counsel threads.
                 </p>
               </div>
               <button
@@ -324,15 +684,22 @@ export function UserPortalClient({
                   No cases created yet
                 </h2>
                 <p className="text-sm text-ink-muted max-w-md mx-auto">
-                  Start your first case to connect with a verified lawyer and upload documents.
+                  Start your first case or appoint a verified advocate to open a synchronized case room.
                 </p>
-                <div className="pt-2">
+                <div className="pt-2 flex justify-center gap-3">
                   <button
                     type="button"
                     onClick={() => setActiveTab("new")}
                     className="px-5 py-2.5 rounded-lg bg-ink-brown text-offwhite text-xs font-medium hover:bg-accent-brown-hover"
                   >
                     + New Case
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("advocates")}
+                    className="px-5 py-2.5 rounded-lg border border-border-warm bg-surface-white text-ink-brown text-xs font-medium hover:bg-beige"
+                  >
+                    Browse Advocates
                   </button>
                 </div>
               </div>
@@ -371,7 +738,14 @@ export function UserPortalClient({
 
                       <div className="mt-5 pt-3.5 border-t border-border-warm flex items-center justify-between text-xs font-medium text-ink-brown">
                         <span>{item.caseRef}</span>
-                        <span>{item.documents.length} docs</span>
+                        <Link
+                          href={`/user/cases/${item.id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 text-ink-brown hover:underline"
+                        >
+                          Open Room
+                          <ArrowRight className="h-3 w-3" />
+                        </Link>
                       </div>
                     </div>
                   ))}
@@ -393,7 +767,17 @@ export function UserPortalClient({
                             : "Assigned Counsel: Pending Counsel Assignment"}
                         </p>
                       </div>
-                      <ClientCaseStatusBadge status={activeCase.status} />
+
+                      <div className="flex items-center gap-2">
+                        <ClientCaseStatusBadge status={activeCase.status} />
+                        <Link
+                          href={`/user/cases/${activeCase.id}`}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-ink-brown px-3.5 py-2 text-xs font-semibold text-offwhite hover:bg-accent-brown-hover"
+                        >
+                          Open Full 3-Pane Case Room
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
                     </div>
 
                     {/* Visual Progress Tracker */}
@@ -455,12 +839,29 @@ export function UserPortalClient({
                       </div>
                     )}
 
-                    {activeCase.documents.length > 0 && (
-                      <div>
-                        <div className="flex items-center justify-between mb-2">
-                          <h4 className="text-xs font-semibold text-ink-black">
-                            Uploaded Documents
-                          </h4>
+                    {/* Uploaded Documents + Additional Upload */}
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <h4 className="text-xs font-semibold text-ink-black">
+                          Uploaded Documents ({activeCase.documents.length})
+                        </h4>
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            disabled={uploadingExtra}
+                            onClick={() => extraFileRef.current?.click()}
+                            className="inline-flex items-center gap-1 rounded-md border border-border-warm bg-beige px-2.5 py-1 text-[11px] font-medium text-ink-brown hover:bg-beige-dark"
+                          >
+                            <Upload className="h-3 w-3" />
+                            {uploadingExtra ? "Uploading..." : "Add File"}
+                          </button>
+                          <input
+                            ref={extraFileRef}
+                            type="file"
+                            accept=".pdf,.docx,.jpg,.jpeg,.png,.webp,.txt,.md,.csv"
+                            className="hidden"
+                            onChange={(e) => void handleExtraCaseUpload(e, activeCase.id)}
+                          />
                           <Link
                             href="/user/ask-ai"
                             className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-brown hover:underline"
@@ -469,30 +870,32 @@ export function UserPortalClient({
                             Ask AI about documents →
                           </Link>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          {activeCase.documents.map((doc) => (
-                            <a
-                              key={doc.id}
-                              href={`/api/user/cases/${activeCase.id}/documents/${doc.id}/file`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex items-center justify-between gap-2 rounded-lg border border-border-warm bg-offwhite px-3.5 py-2.5 text-xs hover:bg-beige transition-colors"
-                            >
-                              <div className="flex items-center gap-2 min-w-0">
-                                <FileText className="h-4 w-4 shrink-0 text-ink-brown" />
-                                <span className="font-medium text-ink-black truncate">
-                                  {doc.title}
-                                </span>
-                              </div>
-                              <span className="shrink-0 rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800">
-                                {doc.extractionStatus}
-                              </span>
-                            </a>
-                          ))}
-                        </div>
                       </div>
-                    )}
 
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {activeCase.documents.map((doc) => (
+                          <a
+                            key={doc.id}
+                            href={`/api/user/cases/${activeCase.id}/documents/${doc.id}/file`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center justify-between gap-2 rounded-lg border border-border-warm bg-offwhite px-3.5 py-2.5 text-xs hover:bg-beige transition-colors"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <FileText className="h-4 w-4 shrink-0 text-ink-brown" />
+                              <span className="font-medium text-ink-black truncate">
+                                {doc.title}
+                              </span>
+                            </div>
+                            <span className="shrink-0 rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800">
+                              {doc.extractionStatus}
+                            </span>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Synced Appointments + Hearings + Court Results */}
                     {activeCase.appointments.length > 0 && (
                       <div className="space-y-2">
                         <h4 className="text-xs font-semibold text-ink-black">
@@ -502,7 +905,7 @@ export function UserPortalClient({
                           {activeCase.appointments.map((appt) => (
                             <div
                               key={appt.id}
-                              className="rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-900 space-y-1"
+                              className="rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-900 space-y-2"
                             >
                               <div className="flex items-center justify-between font-semibold">
                                 <span className="inline-flex items-center gap-1.5">
@@ -519,9 +922,97 @@ export function UserPortalClient({
                               {appt.notes && (
                                 <div className="opacity-80">{appt.notes}</div>
                               )}
+                              {appt.status === "Proposed" && (
+                                <div className="flex gap-2 pt-1">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void handleAppointmentAction(
+                                        activeCase.id,
+                                        appt.id,
+                                        "Confirmed"
+                                      )
+                                    }
+                                    className="rounded bg-ink-brown px-2.5 py-1 text-[11px] font-medium text-offwhite"
+                                  >
+                                    Confirm
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void handleAppointmentAction(
+                                        activeCase.id,
+                                        appt.id,
+                                        "Reschedule Requested"
+                                      )
+                                    }
+                                    className="rounded border border-emerald-300 bg-surface-white px-2.5 py-1 text-[11px] font-medium text-emerald-900"
+                                  >
+                                    Request Reschedule
+                                  </button>
+                                </div>
+                              )}
                             </div>
                           ))}
                         </div>
+                      </div>
+                    )}
+
+                    {(activeCase.hearings.length > 0 || activeCase.results.length > 0) && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {activeCase.hearings.length > 0 && (
+                          <div className="space-y-2">
+                            <h4 className="text-xs font-semibold text-ink-black">
+                              Court Hearings
+                            </h4>
+                            {activeCase.hearings.map((h) => (
+                              <div
+                                key={h.id}
+                                className="rounded-lg border border-border-warm bg-offwhite p-3 text-xs space-y-1"
+                              >
+                                <div className="font-mono font-semibold text-ink-black">
+                                  {formatTabularDate(h.date)} · {h.time}
+                                </div>
+                                <div className="font-medium text-ink-brown">{h.stage}</div>
+                                <div className="text-ink-muted">
+                                  {h.courtRoom} · {h.bench}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {activeCase.results.length > 0 && (
+                          <div className="space-y-2">
+                            <h4 className="text-xs font-semibold text-ink-black">
+                              Court Orders &amp; Results
+                            </h4>
+                            {activeCase.results.map((r) => (
+                              <div
+                                key={r.id}
+                                className="rounded-lg border border-border-warm bg-offwhite p-3 text-xs space-y-1"
+                              >
+                                <div className="flex items-center justify-between">
+                                  <span className="inline-flex items-center gap-1 font-semibold text-ink-black">
+                                    <Gavel className="h-3.5 w-3.5 text-ink-brown" />
+                                    {r.orderTitle}
+                                  </span>
+                                  <span className="font-mono text-[10px] text-emerald-800">
+                                    {r.outcome}
+                                  </span>
+                                </div>
+                                <p className="text-ink-muted">{r.summary}</p>
+                                <a
+                                  href={`/api/user/cases/${activeCase.id}/results/${r.id}/download`}
+                                  className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-brown hover:underline"
+                                >
+                                  <Download className="h-3 w-3" />
+                                  Download Order Copy
+                                </a>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -546,7 +1037,11 @@ export function UserPortalClient({
                                 {dm.sender === "client" ? "You" : dm.senderName} ·{" "}
                                 {formatTimeShort(dm.createdAt)}
                               </div>
-                              {dm.body}
+                              {dm.deletedForEveryone ? (
+                                <span className="italic opacity-75">Message deleted</span>
+                              ) : (
+                                dm.body
+                              )}
                             </div>
                           ))
                         )}
@@ -808,13 +1303,21 @@ export function UserPortalClient({
                       ✓ Case Submitted ({submittedCaseRef})
                     </div>
                     <p className="text-sm text-emerald-900">
-                      Your matter and {attachments.length} uploaded file(s) are now active under your account.
+                      Your matter and {attachments.length} uploaded file(s) are now active under your account with automatic Gemini case synthesis.
                     </p>
                     <div className="flex flex-wrap gap-3">
+                      {selectedCaseId && (
+                        <Link
+                          href={`/user/cases/${selectedCaseId}`}
+                          className="px-4 py-2 rounded-lg bg-ink-brown text-offwhite text-xs font-medium hover:bg-accent-brown-hover"
+                        >
+                          Open 3-Pane Case Room →
+                        </Link>
+                      )}
                       <button
                         type="button"
                         onClick={() => setActiveTab("cases")}
-                        className="px-4 py-2 rounded-lg bg-ink-brown text-offwhite text-xs font-medium hover:bg-accent-brown-hover"
+                        className="px-4 py-2 rounded-lg border border-border-warm bg-surface-white text-ink-brown text-xs font-medium hover:bg-beige"
                       >
                         View in My Cases
                       </button>
@@ -937,6 +1440,137 @@ export function UserPortalClient({
               </button>
             </div>
           </aside>
+        </div>
+      )}
+
+      {/* Consult / Appoint Lawyer Modal */}
+      {appointLawyer && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#14110f]/45 backdrop-blur-md p-4"
+          onClick={() => setAppointLawyer(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Consult or Appoint Advocate"
+            className="w-full max-w-xl rounded-2xl border border-border-warm bg-surface-white shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-border-warm bg-offwhite px-6 py-4">
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                  CONSULT &amp; APPOINT ADVOCATE
+                </span>
+                <h2 className="text-base font-semibold text-ink-black mt-0.5">
+                  {appointLawyer.fullName} ({appointLawyer.barEnrollmentNumber})
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAppointLawyer(null)}
+                aria-label="Close appointment modal"
+                className="rounded-lg border border-border-warm bg-surface-white p-1.5 text-ink-muted hover:text-ink-black"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={(e) => void handleAppointSubmit(e)} className="p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-ink-black">
+                    Case Title
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={appointTitle}
+                    onChange={(e) => setAppointTitle(e.target.value)}
+                    placeholder="e.g. Unpaid Commercial Lease Deposit"
+                    className="w-full rounded-lg border border-border-warm bg-offwhite px-3 py-2 text-xs text-ink-black"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-ink-black">
+                    Case Category
+                  </label>
+                  <select
+                    value={appointCategory}
+                    onChange={(e) => setAppointCategory(e.target.value)}
+                    className="w-full rounded-lg border border-border-warm bg-offwhite px-3 py-2 text-xs text-ink-black"
+                  >
+                    {CASE_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-ink-black">
+                  Brief Problem Description
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  value={appointDesc}
+                  onChange={(e) => setAppointDesc(e.target.value)}
+                  placeholder="Describe facts, dates, opposite party, and relief sought..."
+                  className="w-full rounded-lg border border-border-warm bg-offwhite px-3 py-2 text-xs leading-relaxed text-ink-black"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-ink-black">
+                  Initial Document Upload (PDF, DOCX, JPG, PNG, TXT)
+                </label>
+                <input
+                  type="file"
+                  multiple
+                  accept=".pdf,.docx,.jpg,.jpeg,.png,.webp,.txt,.md,.csv"
+                  onChange={(e) => {
+                    const selected = Array.from(e.target.files ?? []).filter(
+                      (f) => f.size <= 5 * 1024 * 1024
+                    );
+                    setAppointFiles(selected);
+                  }}
+                  className="w-full rounded-lg border border-border-warm bg-offwhite px-3 py-2 text-xs text-ink-black"
+                />
+                {appointFiles.length > 0 && (
+                  <p className="mt-1 font-mono text-[11px] text-ink-muted">
+                    {appointFiles.map((f) => f.name).join(", ")}
+                  </p>
+                )}
+              </div>
+
+              {appointErr && (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                  {appointErr}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAppointLawyer(null)}
+                  className="rounded-lg border border-border-warm bg-surface-white px-4 py-2 text-xs font-medium text-ink-muted"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={appointBusy}
+                  className="rounded-lg bg-ink-brown px-5 py-2 text-xs font-semibold text-offwhite hover:bg-accent-brown-hover disabled:opacity-50"
+                >
+                  {appointBusy
+                    ? "Creating Case & Synthesizing..."
+                    : "Appoint Lawyer & Open Case Room"}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

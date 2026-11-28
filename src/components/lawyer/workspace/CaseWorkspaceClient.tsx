@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CheckCircle2,
   PanelLeftOpen,
@@ -76,6 +76,29 @@ export function CaseWorkspaceClient({
       setToast((curr) => (curr === msg ? null : curr));
     }, 3200);
   }
+
+  // Real-time background sync with Client uploads, messages, and appointment updates
+  useEffect(() => {
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/lawyer/cases/${initialCase.id}`);
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          documents?: CaseDocumentRecord[];
+          workspace?: CaseWorkspaceState;
+        };
+        if (Array.isArray(data.documents)) {
+          setDocuments(data.documents);
+        }
+        if (data.workspace) {
+          setWorkspace(data.workspace);
+        }
+      } catch {
+        // Ignore transient polling failures
+      }
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [initialCase.id]);
 
   const selectedDocs = documents.filter((d) => d.selected_for_ai);
   const activeToolLabel =
@@ -352,6 +375,12 @@ export function CaseWorkspaceClient({
               messages={workspace.client_messages}
               onSendMessage={async (body) =>
                 mutateWorkspace({ action: "send_client_message", body })
+              }
+              onDeleteMessage={async (messageId, mode) =>
+                mutateWorkspace(
+                  { action: "delete_client_message", messageId, mode },
+                  mode === "for_everyone" ? "Message deleted" : "Removed from view"
+                )
               }
               onOpenAttachment={() => setAttachOpen(true)}
             />

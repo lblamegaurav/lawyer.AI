@@ -581,12 +581,12 @@ async function maybeGenerateWithGemini(params: {
     const contextBlock = params.selectedDocs
       .map(
         (d) =>
-          `=== FILE: ${d.title} (${d.source_tag}) ===\n${d.content_text.slice(0, 4000)}`
+          `=== FILE: ${d.title} (${d.source_tag}) ===\n${d.content_text}`
       )
       .join("\n\n");
 
     const historyText = params.history
-      .slice(-10)
+      .slice(-30)
       .map((m) => `${m.role === "user" ? "Lawyer" : "Assistant"}: ${m.content}`)
       .join("\n\n");
 
@@ -604,9 +604,9 @@ async function maybeGenerateWithGemini(params: {
     const fullPrompt = `You are LexVerify AI Counsel Assistant inside a verified Indian advocate's workspace.
 
 STRICT RULES:
-1. Answer concisely and clearly using ONLY the provided Case Summary, Intake Q&A, and Checked Sources.
+1. Analyze the complete text of all selected sources thoroughly without artificial length restrictions or summarizing away key legal facts.
 2. Distinguish client-supplied allegations from documentary evidence.
-3. Highlight discrepancies or missing proof clearly.
+3. Highlight discrepancies, timelines, statutory obligations, or missing proof clearly.
 4. Do NOT fabricate statutes, dates, or case law.
 5. Cite source filenames cleanly using [Source: ExactFilename].${focusNote}
 
@@ -614,7 +614,7 @@ CASE: ${params.caseItem.case_ref} | ${params.caseItem.title} | ${params.caseItem
 CLIENT: ${params.caseItem.client_name} (${params.caseItem.client_city})
 SUMMARY: ${params.caseItem.summary}${qaBlock}
 
-SELECTED SOURCES:
+SELECTED SOURCES (FULL CONTENT):
 ${contextBlock}
 
 PREVIOUS CHAT:
@@ -623,7 +623,7 @@ ${historyText || "None"}
 COUNSEL QUESTION:
 ${params.prompt}`;
 
-    const text = await generateGeminiText(fullPrompt, 25000);
+    const text = await generateGeminiText(fullPrompt, 60000);
     if (!text) return null;
 
     const citations = params.selectedDocs
@@ -745,7 +745,35 @@ export async function applyWorkspaceMutation(
         readStatus: "Delivered",
         createdAt: nowIso,
       };
+      next.client_messages = next.client_messages.map((m) =>
+        m.sender === "client" ? { ...m, readStatus: "Read" } : m
+      );
       next.client_messages.push(msg);
+      break;
+    }
+    case "delete_client_message": {
+      next.client_messages = next.client_messages.map((m) => {
+        if (m.id !== input.messageId) return m;
+        if (input.mode === "for_everyone" && m.sender === "lawyer") {
+          return {
+            ...m,
+            body: "Message deleted",
+            attachmentTitle: null,
+            deletedForEveryone: true,
+            deletedAt: nowIso,
+          };
+        }
+        return {
+          ...m,
+          deletedForLawyer: true,
+        };
+      });
+      break;
+    }
+    case "mark_client_messages_read": {
+      next.client_messages = next.client_messages.map((m) =>
+        m.sender === "client" ? { ...m, readStatus: "Read" } : m
+      );
       break;
     }
     case "save_records_meta": {
@@ -761,6 +789,7 @@ export async function applyWorkspaceMutation(
         filingDate: input.filingDate,
         referenceNo: input.referenceNo,
         notes: input.notes,
+        isPrivate: input.isPrivate ?? false,
       });
       break;
     }
@@ -874,7 +903,7 @@ function buildCaseFullContextString(bundle: CaseWorkspaceBundle): string {
     .map((qa, i) => `Q${i + 1}: ${qa.question}\nA${i + 1}: ${qa.answer}`)
     .join("\n\n");
   const docsText = documents
-    .map((d) => `--- ${d.title} (${d.source_tag}) ---\n${d.content_text.slice(0, 4000)}`)
+    .map((d) => `--- ${d.title} (${d.source_tag}) ---\n${d.content_text}`)
     .join("\n\n");
   const msgText = workspace.client_messages
     .map((m) => `[${m.sender.toUpperCase()}]: ${m.body}`)

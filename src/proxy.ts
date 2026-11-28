@@ -129,6 +129,8 @@ export async function proxy(request: NextRequest) {
 
   const isProtectedUserPage =
     pathname === "/user" ||
+    pathname === "/client" ||
+    pathname.startsWith("/client/") ||
     (pathname.startsWith("/user/") && pathname !== "/user/login");
 
   if (!isSupabaseConfigured()) {
