@@ -7,11 +7,6 @@ import {
   getStatusRedirectPath,
 } from "@/lib/auth/lawyer-session";
 import { getAuthenticatedClientUser } from "@/lib/auth/user-session";
-import {
-  isDevOtpPreviewEnabled,
-  isGoogleOAuthConfigured,
-  isSupabaseConfigured,
-} from "@/lib/env";
 
 async function UserLoginContent({
   searchParams,
@@ -29,20 +24,7 @@ async function UserLoginContent({
   }
 
   const params = await searchParams;
-  const oauthEnabled = isSupabaseConfigured() || isGoogleOAuthConfigured();
-  const localPreviewEnabled = !oauthEnabled && isDevOtpPreviewEnabled();
-
-  return (
-    <UserGoogleLoginCard
-      oauthEnabled={oauthEnabled}
-      localPreviewEnabled={localPreviewEnabled}
-      initialError={
-        params.error
-          ? "Google sign-in could not be completed. Please try again."
-          : null
-      }
-    />
-  );
+  return <UserGoogleLoginCard errorCode={params.error ?? null} />;
 }
 
 export default function UserLoginPage(props: {

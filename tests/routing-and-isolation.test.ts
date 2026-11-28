@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { getStatusRedirectPath } from "@/lib/auth/lawyer-session";
 import { proxy } from "@/proxy";
+import { GET as startGoogleOAuth } from "@/app/api/auth/user/google/start/route";
 
 describe("Status Routing, RBAC Isolation & Zero Public Admin Exposure", () => {
   it("maps lawyer verification statuses to exact portal routes", () => {
@@ -62,6 +63,45 @@ describe("Status Routing, RBAC Isolation & Zero Public Admin Exposure", () => {
     for (const rel of publicFiles) {
       const content = fs.readFileSync(path.join(process.cwd(), rel), "utf8");
       expect(content).not.toMatch(/\/admin\b/);
+    }
+  });
+
+  it("redirects directly to Google OAuth authenticator when GOOGLE_CLIENT_ID is configured", async () => {
+    const prevId = process.env.GOOGLE_CLIENT_ID;
+    const prevSecret = process.env.GOOGLE_CLIENT_SECRET;
+    const prevSupa = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+    try {
+      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      delete process.env.GOOGLE_CLIENT_ID;
+      delete process.env.GOOGLE_CLIENT_SECRET;
+
+      const unconfiguredRes = await startGoogleOAuth(
+        new NextRequest("http://localhost:3000/api/auth/user/google/start")
+      );
+      expect(unconfiguredRes.status).toBe(307);
+      expect(unconfiguredRes.headers.get("location")).toBe(
+        "http://localhost:3000/user/login?error=google_oauth_unconfigured"
+      );
+
+      process.env.GOOGLE_CLIENT_ID = "1234567890-abc.apps.googleusercontent.com";
+      process.env.GOOGLE_CLIENT_SECRET = "GOCSPX-test-secret";
+
+      const oauthRes = await startGoogleOAuth(
+        new NextRequest("http://localhost:3000/api/auth/user/google/start")
+      );
+      expect(oauthRes.status).toBe(307);
+      const location = oauthRes.headers.get("location") ?? "";
+      expect(location.startsWith("https://accounts.google.com/o/oauth2/v2/auth?")).toBe(true);
+      expect(location).toContain("redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fauth%2Fuser%2Fgoogle%2Fcallback");
+      expect(oauthRes.headers.get("set-cookie")).toContain("lexverify_google_oauth_state=");
+    } finally {
+      if (prevId === undefined) delete process.env.GOOGLE_CLIENT_ID;
+      else process.env.GOOGLE_CLIENT_ID = prevId;
+      if (prevSecret === undefined) delete process.env.GOOGLE_CLIENT_SECRET;
+      else process.env.GOOGLE_CLIENT_SECRET = prevSecret;
+      if (prevSupa === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      else process.env.NEXT_PUBLIC_SUPABASE_URL = prevSupa;
     }
   });
 });

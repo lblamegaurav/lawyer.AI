@@ -45,7 +45,7 @@ async function PortalEntrySelector() {
                 User Login
               </h2>
               <p className="mt-1 text-xs text-[#57534E]">
-                Sign in with your Google ID. No PIN required.
+                Direct Google Authenticator sign-in. No PIN required.
               </p>
             </div>
           </div>

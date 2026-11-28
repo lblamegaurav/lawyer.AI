@@ -1,8 +1,4 @@
-"use client";
-
-import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { MicroLabel } from "@/components/ui/MicroLabel";
 
@@ -29,47 +25,26 @@ function GoogleMark() {
   );
 }
 
-export function UserGoogleLoginCard({
-  oauthEnabled,
-  localPreviewEnabled,
-  initialError,
-}: {
-  oauthEnabled: boolean;
-  localPreviewEnabled: boolean;
-  initialError?: string | null;
-}) {
-  const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [fullName, setFullName] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(initialError ?? null);
+const ERROR_MESSAGES: Record<string, string> = {
+  google_oauth_unconfigured:
+    "Google OAuth credentials are not configured yet. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (or Supabase Auth with Google enabled) in .env.local.",
+  google_oauth_unavailable:
+    "Google Sign-In is currently unavailable. Verify your Google OAuth provider settings.",
+  invalid_oauth_state:
+    "Google sign-in session expired or state mismatch. Please try again.",
+  unverified_google_email:
+    "Your Google account email must be verified to continue.",
+};
 
-  async function handleLocalSubmit(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
-    try {
-      const res = await fetch("/api/auth/user/google-local", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: email.trim(),
-          fullName: fullName.trim() || undefined,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error ?? "Google sign-in failed.");
-        return;
-      }
-      router.push(data.redirectTo || "/user");
-      router.refresh();
-    } catch {
-      setError("Network error signing in.");
-    } finally {
-      setLoading(false);
-    }
-  }
+export function UserGoogleLoginCard({
+  errorCode,
+}: {
+  errorCode?: string | null;
+}) {
+  const errorMessage = errorCode
+    ? ERROR_MESSAGES[errorCode] ??
+      "Google sign-in could not be completed. Please try again."
+    : null;
 
   return (
     <div className="mx-auto w-full max-w-md space-y-5 py-6 sm:py-12">
@@ -83,81 +58,27 @@ export function UserGoogleLoginCard({
 
       <div className="rounded-[6px] border border-[#E5E4E0] bg-[#FFFFFF]">
         <div className="border-b border-[#E5E4E0] bg-[#F9F8F6] px-6 py-5">
-          <MicroLabel>USER PORTAL · GOOGLE ACCESS</MicroLabel>
+          <MicroLabel>USER PORTAL · GOOGLE AUTHENTICATOR</MicroLabel>
           <h1 className="mt-1.5 text-xl font-semibold tracking-tight text-[#18181B]">
-            Sign In with Google ID
+            Continue with Google
           </h1>
           <p className="mt-1 text-xs text-[#57534E]">
-            Direct access using your Google account. No PIN required.
+            Authenticate directly via your Google account. No PIN required.
           </p>
         </div>
 
         <div className="p-6 space-y-4">
-          {oauthEnabled ? (
-            <a
-              href="/api/auth/user/google/start"
-              className="flex w-full items-center justify-center gap-3 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-4 py-3 text-sm font-medium text-[#18181B] transition-colors hover:border-[#2B5B84] hover:bg-[#EFF4F8]"
-            >
-              <GoogleMark />
-              <span>Continue with Google</span>
-            </a>
-          ) : localPreviewEnabled ? (
-            <form onSubmit={handleLocalSubmit} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="user-google-email"
-                  className="mb-1.5 block text-xs font-medium text-[#18181B]"
-                >
-                  Google Email ID
-                </label>
-                <input
-                  id="user-google-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="yourname@gmail.com"
-                  autoComplete="email"
-                  className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#18181B] placeholder:text-[#A8A29E]"
-                />
-              </div>
+          <a
+            href="/api/auth/user/google/start"
+            className="flex w-full items-center justify-center gap-3 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-4 py-3 text-sm font-medium text-[#18181B] transition-colors hover:border-[#2B5B84] hover:bg-[#EFF4F8]"
+          >
+            <GoogleMark />
+            <span>Continue with Google</span>
+          </a>
 
-              <div>
-                <label
-                  htmlFor="user-google-name"
-                  className="mb-1.5 block text-xs font-medium text-[#18181B]"
-                >
-                  Full Name <span className="text-[#57534E]">(Optional)</span>
-                </label>
-                <input
-                  id="user-google-name"
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Your Name"
-                  autoComplete="name"
-                  className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#18181B] placeholder:text-[#A8A29E]"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="flex w-full items-center justify-center gap-3 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-4 py-3 text-sm font-medium text-[#18181B] transition-colors hover:border-[#2B5B84] hover:bg-[#EFF4F8] disabled:opacity-50"
-              >
-                <GoogleMark />
-                <span>{loading ? "Signing in..." : "Continue with Google"}</span>
-              </button>
-            </form>
-          ) : (
-            <div className="rounded-[4px] border border-[#EAD5D2] bg-[#F9F1F0] px-3.5 py-2.5 text-xs text-[#8C3B32]">
-              Google Sign-In is unavailable until OAuth is configured.
-            </div>
-          )}
-
-          {error && (
-            <div className="rounded-[4px] border border-[#EAD5D2] bg-[#F9F1F0] px-3.5 py-2.5 text-xs text-[#8C3B32]">
-              {error}
+          {errorMessage && (
+            <div className="rounded-[4px] border border-[#EAD5D2] bg-[#F9F1F0] px-3.5 py-2.5 text-xs leading-relaxed text-[#8C3B32]">
+              {errorMessage}
             </div>
           )}
         </div>

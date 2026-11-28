@@ -21,7 +21,35 @@ function getRequestOrigin(request: NextRequest): string {
 export async function GET(request: NextRequest) {
   const origin = getRequestOrigin(request);
 
-  // 1. Prefer Supabase Google OAuth when Supabase is configured
+  // 1. Direct Google OAuth 2.0 Authenticator (accounts.google.com)
+  if (isGoogleOAuthConfigured()) {
+    const { clientId } = getGoogleOAuthEnv();
+    const state = crypto.randomBytes(24).toString("base64url");
+    const redirectUri = `${origin}/api/auth/user/google/callback`;
+
+    const googleUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    googleUrl.searchParams.set("client_id", clientId);
+    googleUrl.searchParams.set("redirect_uri", redirectUri);
+    googleUrl.searchParams.set("response_type", "code");
+    googleUrl.searchParams.set("scope", "openid email profile");
+    googleUrl.searchParams.set("state", state);
+    googleUrl.searchParams.set("prompt", "select_account");
+    googleUrl.searchParams.set("access_type", "online");
+
+    const response = NextResponse.redirect(googleUrl.toString());
+    response.cookies.set({
+      name: GOOGLE_OAUTH_STATE_COOKIE,
+      value: state,
+      httpOnly: true,
+      secure: isSecureRequest(request),
+      sameSite: "lax",
+      path: "/",
+      maxAge: 600,
+    });
+    return response;
+  }
+
+  // 2. Supabase Google OAuth Provider -> redirects to accounts.google.com
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.auth.signInWithOAuth({
@@ -43,34 +71,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(data.url);
   }
 
-  // 2. Direct Google OAuth 2.0 when GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are set
-  if (isGoogleOAuthConfigured()) {
-    const { clientId } = getGoogleOAuthEnv();
-    const state = crypto.randomBytes(24).toString("base64url");
-    const redirectUri = `${origin}/api/auth/user/google/callback`;
-
-    const googleUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-    googleUrl.searchParams.set("client_id", clientId);
-    googleUrl.searchParams.set("redirect_uri", redirectUri);
-    googleUrl.searchParams.set("response_type", "code");
-    googleUrl.searchParams.set("scope", "openid email profile");
-    googleUrl.searchParams.set("state", state);
-    googleUrl.searchParams.set("prompt", "select_account");
-
-    const response = NextResponse.redirect(googleUrl.toString());
-    response.cookies.set({
-      name: GOOGLE_OAUTH_STATE_COOKIE,
-      value: state,
-      httpOnly: true,
-      secure: isSecureRequest(request),
-      sameSite: "lax",
-      path: "/",
-      maxAge: 600,
-    });
-    return response;
-  }
-
   return NextResponse.redirect(
-    new URL("/user/login?mode=local_google", origin)
+    new URL("/user/login?error=google_oauth_unconfigured", origin)
   );
 }
