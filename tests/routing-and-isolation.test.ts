@@ -58,6 +58,20 @@ describe("Status Routing, RBAC Isolation & Zero Public Admin Exposure", () => {
       "src/components/lawyer/ProfileEditorModal.tsx",
       "src/components/lawyer/VerificationPendingDossier.tsx",
       "src/components/lawyer/VerificationRejectedForm.tsx",
+      "src/app/dashboard/cases/[id]/page.tsx",
+      "src/app/dashboard/cases/[id]/not-found.tsx",
+      "src/components/lawyer/workspace/CaseWorkspaceClient.tsx",
+      "src/components/lawyer/workspace/SourcesSidebar.tsx",
+      "src/components/lawyer/workspace/StudioRightSidebar.tsx",
+      "src/components/lawyer/workspace/AiTalkStage.tsx",
+      "src/components/lawyer/workspace/DirectTalkStage.tsx",
+      "src/components/lawyer/workspace/RecordsStage.tsx",
+      "src/components/lawyer/workspace/ResultsStage.tsx",
+      "src/components/lawyer/workspace/HearingsStage.tsx",
+      "src/components/lawyer/workspace/AppointmentsStage.tsx",
+      "src/components/lawyer/workspace/DocumentReaderModal.tsx",
+      "src/components/lawyer/workspace/AttachmentModal.tsx",
+      "src/components/lawyer/workspace/WorkspacePillInputBar.tsx",
     ];
 
     for (const rel of publicFiles) {

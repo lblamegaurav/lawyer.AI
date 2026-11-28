@@ -4,6 +4,7 @@ import type {
   CaseShowcaseStatus,
 } from "@/lib/auth/lawyer-session";
 import { DEFAULT_SHOWCASE_CASES } from "@/lib/constants/legal-data";
+import { buildCaseDocumentsSeed, buildCaseWorkspaceSeed } from "@/lib/cases/workspace-seeds";
 import { isSupabaseConfigured } from "@/lib/env";
 import { mutateLocalDb } from "@/lib/local-store/db";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -13,6 +14,7 @@ function buildSeedRows(lawyerProfileId: string): CaseShowcaseRecord[] {
   return DEFAULT_SHOWCASE_CASES.map((item) => ({
     id: crypto.randomUUID(),
     lawyer_profile_id: lawyerProfileId,
+    client_user_id: null,
     case_ref: item.case_ref,
     title: item.title,
     client_name: item.client_name,
@@ -40,6 +42,11 @@ export async function getLawyerShowcaseCases(
       if (existing.length === 0) {
         const seeded = buildSeedRows(lawyerProfileId);
         db.cases_showcase.push(...seeded);
+        for (const row of seeded) {
+          const docs = buildCaseDocumentsSeed(row, lawyerProfileId);
+          db.case_documents.push(...docs);
+          db.case_workspaces.push(buildCaseWorkspaceSeed(row, lawyerProfileId, docs));
+        }
         return [...seeded].sort((a, b) =>
           b.received_at.localeCompare(a.received_at)
         );
@@ -65,6 +72,7 @@ export async function getLawyerShowcaseCases(
   if (!existing || existing.length === 0) {
     const seeded = buildSeedRows(lawyerProfileId).map((row) => ({
       lawyer_profile_id: row.lawyer_profile_id,
+      client_user_id: row.client_user_id ?? null,
       case_ref: row.case_ref,
       title: row.title,
       client_name: row.client_name,
@@ -87,7 +95,30 @@ export async function getLawyerShowcaseCases(
     if (insertErr || !inserted) {
       return buildSeedRows(lawyerProfileId);
     }
-    return inserted as CaseShowcaseRecord[];
+
+    const insertedCases = inserted as CaseShowcaseRecord[];
+    // Best-effort pre-seed of case_documents & case_workspaces (silently ignored if 0004 migration hasn't run yet)
+    const seededDocs = insertedCases.flatMap((caseRow) =>
+      buildCaseDocumentsSeed(caseRow, lawyerProfileId).map((d) => ({
+        case_id: d.case_id,
+        lawyer_profile_id: d.lawyer_profile_id,
+        client_user_id: d.client_user_id,
+        title: d.title,
+        doc_type: d.doc_type,
+        mime_type: d.mime_type,
+        file_size_bytes: d.file_size_bytes,
+        source_tag: d.source_tag,
+        selected_for_ai: d.selected_for_ai,
+        content_text: d.content_text,
+        storage_bucket: d.storage_bucket,
+        storage_path: d.storage_path,
+      }))
+    );
+    if (seededDocs.length > 0) {
+      await adminClient.from("case_documents").insert(seededDocs).then(() => undefined, () => undefined);
+    }
+
+    return insertedCases;
   }
 
   return existing as CaseShowcaseRecord[];

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Briefcase,
   Building2,
@@ -10,17 +11,16 @@ import {
   MoreVertical,
   Scale,
   Search,
-  Shield,
   Users,
-  X,
 } from "lucide-react";
 import type {
   CaseShowcaseRecord,
   CaseShowcaseStatus,
 } from "@/lib/auth/lawyer-session";
 import { MicroLabel } from "@/components/ui/MicroLabel";
+import { formatTabularDate } from "@/lib/ui/format";
 
-const STATUS_META: Record<
+export const CASE_STATUS_META: Record<
   CaseShowcaseStatus,
   { label: string; className: string }
 > = {
@@ -50,20 +50,12 @@ function PracticeIcon({ area }: { area: string }) {
   return <Scale className="h-4 w-4 text-[#2B5B84]" />;
 }
 
-function formatDateTabular(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", {
-    month: "short",
-    day: "2-digit",
-    year: "numeric",
-  });
-}
-
 export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[] }) {
+  const router = useRouter();
   const [cases, setCases] = useState<CaseShowcaseRecord[]>(initialCases);
   const [filter, setFilter] = useState<"all" | CaseShowcaseStatus>("all");
   const [query, setQuery] = useState("");
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const visibleCases = useMemo(() => {
@@ -83,10 +75,10 @@ export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[
       });
   }, [cases, filter, query]);
 
-  const selectedCase = useMemo(
-    () => cases.find((c) => c.id === selectedCaseId) ?? null,
-    [cases, selectedCaseId]
-  );
+  function openCaseWorkspace(caseId: string) {
+    setOpenMenuId(null);
+    router.push(`/dashboard/cases/${caseId}`);
+  }
 
   async function handleStatusChange(caseId: string, nextStatus: CaseShowcaseStatus) {
     setOpenMenuId(null);
@@ -131,7 +123,7 @@ export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[
               { key: "all", label: `All (${cases.length})` },
               {
                 key: "new_inquiry",
-                label: `New (${cases.filter((c) => c.status === "new_inquiry").length})`,
+                label: `New Inquiry (${cases.filter((c) => c.status === "new_inquiry").length})`,
               },
               {
                 key: "active",
@@ -163,8 +155,8 @@ export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search matters..."
-              className="w-48 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] py-1.5 pl-8 pr-2.5 text-xs text-[#18181B] placeholder:text-[#A8A29E]"
+              placeholder="Search client name or case title..."
+              className="w-56 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] py-1.5 pl-8 pr-2.5 text-xs text-[#18181B] placeholder:text-[#A8A29E]"
             />
           </div>
         </div>
@@ -183,7 +175,7 @@ export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[
                   Practice Area
                 </th>
                 <th className="px-4 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#57534E]">
-                  Received
+                  Received Date
                 </th>
                 <th className="px-4 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#57534E]">
                   Court Level
@@ -205,15 +197,19 @@ export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[
                 </tr>
               ) : (
                 visibleCases.map((item) => {
-                  const statusMeta = STATUS_META[item.status];
+                  const statusMeta = CASE_STATUS_META[item.status];
                   const menuOpen = openMenuId === item.id;
 
                   return (
                     <tr
                       key={item.id}
-                      onClick={() => {
-                        setOpenMenuId(null);
-                        setSelectedCaseId(item.id);
+                      tabIndex={0}
+                      onClick={() => openCaseWorkspace(item.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          openCaseWorkspace(item.id);
+                        }
                       }}
                       className="cursor-pointer transition-colors hover:bg-[#EFF4F8]/70"
                     >
@@ -223,7 +219,7 @@ export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[
                             <PracticeIcon area={item.practice_area} />
                           </div>
                           <div className="min-w-0">
-                            <div className="text-sm font-medium text-[#18181B] leading-snug">
+                            <div className="text-sm font-medium leading-snug text-[#18181B]">
                               {item.title}
                             </div>
                             <div className="mt-0.5 flex items-center gap-2 text-xs text-[#57534E]">
@@ -242,7 +238,7 @@ export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[
                       </td>
 
                       <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs tabular-nums text-[#57534E]">
-                        {formatDateTabular(item.received_at)}
+                        {formatTabularDate(item.received_at)}
                       </td>
 
                       <td className="whitespace-nowrap px-4 py-3.5 text-xs text-[#57534E]">
@@ -274,16 +270,13 @@ export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[
                         </div>
 
                         {menuOpen && (
-                          <div className="absolute right-5 top-11 z-20 w-44 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] py-1 text-left">
+                          <div className="absolute right-5 top-11 z-20 w-48 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] py-1 text-left">
                             <button
                               type="button"
-                              onClick={() => {
-                                setOpenMenuId(null);
-                                setSelectedCaseId(item.id);
-                              }}
-                              className="block w-full px-3 py-1.5 text-xs text-[#18181B] hover:bg-[#EFF4F8]"
+                              onClick={() => openCaseWorkspace(item.id)}
+                              className="block w-full px-3 py-1.5 text-xs font-medium text-[#2B5B84] hover:bg-[#EFF4F8]"
                             >
-                              View Case Brief
+                              Open Case Workspace
                             </button>
                             <button
                               type="button"
@@ -319,130 +312,6 @@ export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[
           </table>
         </div>
       </div>
-
-      {/* Slide-Over Case Brief Drawer */}
-      {selectedCase && (
-        <div
-          className="fixed inset-0 z-40 flex justify-end bg-[#18181B]/20"
-          onClick={() => setSelectedCaseId(null)}
-        >
-          <aside
-            className="h-full w-full max-w-lg border-l border-[#E5E4E0] bg-[#FFFFFF] flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4 border-b border-[#E5E4E0] bg-[#F9F8F6] px-6 py-5">
-              <div>
-                <div className="flex items-center gap-2">
-                  <MicroLabel>{selectedCase.case_ref}</MicroLabel>
-                  <span
-                    className={`rounded-[4px] border px-2 py-0.5 font-mono text-[10px] font-medium uppercase ${
-                      STATUS_META[selectedCase.status].className
-                    }`}
-                  >
-                    {STATUS_META[selectedCase.status].label}
-                  </span>
-                </div>
-                <h2 className="mt-1.5 text-base font-semibold text-[#18181B]">
-                  {selectedCase.title}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedCaseId(null)}
-                aria-label="Close case brief"
-                className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] p-1.5 text-[#57534E] hover:bg-[#F9F8F6]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
-              <dl className="grid grid-cols-2 gap-4 rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] p-4 text-xs">
-                <div>
-                  <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#57534E]">
-                    CLIENT
-                  </dt>
-                  <dd className="mt-1 font-medium text-[#18181B]">
-                    {selectedCase.client_name}
-                  </dd>
-                  <dd className="text-[11px] text-[#57534E]">
-                    {selectedCase.client_city}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#57534E]">
-                    RECEIVED
-                  </dt>
-                  <dd className="mt-1 font-mono text-[#18181B]">
-                    {formatDateTabular(selectedCase.received_at)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#57534E]">
-                    PRACTICE AREA
-                  </dt>
-                  <dd className="mt-1 font-medium text-[#18181B]">
-                    {selectedCase.practice_area}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#57534E]">
-                    COURT LEVEL
-                  </dt>
-                  <dd className="mt-1 font-medium text-[#18181B]">
-                    {selectedCase.court_level}
-                  </dd>
-                </div>
-              </dl>
-
-              <div className="space-y-2">
-                <MicroLabel>CASE BRIEF SUMMARY</MicroLabel>
-                <p className="text-sm leading-relaxed text-[#18181B]">
-                  {selectedCase.summary}
-                </p>
-              </div>
-
-              {selectedCase.key_facts.length > 0 && (
-                <div className="space-y-2">
-                  <MicroLabel>KEY FACTS</MicroLabel>
-                  <ul className="space-y-2">
-                    {selectedCase.key_facts.map((fact, idx) => (
-                      <li
-                        key={idx}
-                        className="flex items-start gap-2 rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] px-3 py-2 text-xs text-[#18181B]"
-                      >
-                        <Shield className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2B5B84]" />
-                        <span>{fact}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              <div className="border-t border-[#E5E4E0] pt-4 space-y-2.5">
-                <MicroLabel>MATTER STATUS</MicroLabel>
-                <div className="flex flex-wrap gap-2">
-                  {(["new_inquiry", "active", "closed"] as const).map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      disabled={updatingId === selectedCase.id}
-                      onClick={() => handleStatusChange(selectedCase.id, st)}
-                      className={`rounded-[4px] border px-3 py-1.5 text-xs font-medium transition-colors ${
-                        selectedCase.status === st
-                          ? "border-[#2B5B84] bg-[#EFF4F8] text-[#2B5B84]"
-                          : "border-[#E5E4E0] bg-[#FFFFFF] text-[#57534E] hover:bg-[#F9F8F6]"
-                      }`}
-                    >
-                      {STATUS_META[st].label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </aside>
-        </div>
-      )}
     </div>
   );
 }

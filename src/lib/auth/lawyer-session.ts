@@ -77,6 +77,7 @@ export interface LawyerDocumentMeta {
 export interface CaseShowcaseRecord {
   id: string;
   lawyer_profile_id: string | null;
+  client_user_id?: string | null;
   case_ref: string;
   title: string;
   client_name: string;

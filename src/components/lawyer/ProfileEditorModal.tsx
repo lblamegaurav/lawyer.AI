@@ -12,19 +12,9 @@ import {
   PREFERRED_STATE_OPTIONS,
 } from "@/lib/constants/legal-data";
 import { MicroLabel } from "@/components/ui/MicroLabel";
+import { formatAdvocateDisplayName, getLawyerInitials } from "@/lib/ui/format";
 
 type ModalTab = "practice" | "availability" | "credentials";
-
-function getInitials(name: string): string {
-  const parts = name
-    .replace(/^adv\.?\s+/i, "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (parts.length === 0) return "AD";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
 
 export function ProfileEditorModal({
   open,
@@ -95,9 +85,7 @@ export function ProfileEditorModal({
 
   if (!open) return null;
 
-  const displayName = /^adv\.?\s/i.test(user.full_name)
-    ? user.full_name
-    : `Adv. ${user.full_name}`;
+  const displayName = formatAdvocateDisplayName(user.full_name);
 
   function toggleItem(value: string, list: string[], setter: (v: string[]) => void) {
     setter(
@@ -221,7 +209,7 @@ export function ProfileEditorModal({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <span>{getInitials(user.full_name)}</span>
+                  <span>{getLawyerInitials(user.full_name)}</span>
                 )}
                 <span className="absolute inset-0 flex items-center justify-center bg-[#18181B]/45 text-[#FFFFFF] opacity-0 transition-opacity group-hover:opacity-100">
                   <Camera className="h-4 w-4" />

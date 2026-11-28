@@ -114,8 +114,83 @@ export async function validateUploadedAvatar(
 
 export function buildPrivateStoragePath(
   userId: string,
-  documentType: "bar_certificate" | "govt_id" | "avatar",
-  extension: "pdf" | "jpg" | "png"
+  documentType: "bar_certificate" | "govt_id" | "avatar" | "case_source",
+  extension: "pdf" | "jpg" | "png" | "txt"
 ): string {
   return `${userId}/${documentType}_${crypto.randomUUID()}.${extension}`;
+}
+
+export interface ValidatedCaseAttachment {
+  mimeType: "application/pdf" | "image/jpeg" | "image/png" | "text/plain";
+  extension: "pdf" | "jpg" | "png" | "txt";
+  docType: "pdf" | "image" | "note";
+  sizeBytes: number;
+  sha256Checksum: string;
+  sanitizedOriginalName: string;
+  buffer: Buffer;
+  extractedText: string;
+}
+
+export async function validateUploadedCaseAttachment(
+  file: File | null | undefined
+): Promise<ValidatedCaseAttachment> {
+  if (!file || !(file instanceof File)) {
+    throw new Error("Attachment file is required.");
+  }
+  if (file.size <= 0) {
+    throw new Error("Attachment cannot be empty.");
+  }
+  if (file.size > MAX_DOCUMENT_BYTES) {
+    throw new Error("Attachment exceeds the 5 MB maximum file size.");
+  }
+
+  const arrayBuffer = await file.arrayBuffer();
+  const buffer = Buffer.from(arrayBuffer);
+  if (buffer.length > MAX_DOCUMENT_BYTES) {
+    throw new Error("Attachment exceeds the 5 MB maximum file size.");
+  }
+
+  const sanitizedName = sanitizeOriginalFilename(file.name);
+  const detected = detectMimeByMagicBytes(buffer);
+  if (detected) {
+    const docType = detected.extension === "pdf" ? "pdf" : "image";
+    return {
+      mimeType: detected.mimeType,
+      extension: detected.extension,
+      docType,
+      sizeBytes: buffer.length,
+      sha256Checksum: sha256Hex(buffer),
+      sanitizedOriginalName: sanitizedName,
+      buffer,
+      extractedText:
+        docType === "pdf"
+          ? `Uploaded PDF Document: ${sanitizedName} (${Math.max(1, Math.round(buffer.length / 1024))} KB). Binary signature verified.`
+          : `Uploaded Image Exhibit: ${sanitizedName} (${Math.max(1, Math.round(buffer.length / 1024))} KB).`,
+    };
+  }
+
+  const lower = sanitizedName.toLowerCase();
+  const isTextCandidate =
+    file.type.startsWith("text/") || lower.endsWith(".txt") || lower.endsWith(".md");
+  const hasNullBytes = buffer.includes(0);
+  if (isTextCandidate && !hasNullBytes) {
+    const textContent = buffer.toString("utf8").slice(0, 20000).trim();
+    if (!textContent) {
+      throw new Error("Text attachment cannot be empty.");
+    }
+    return {
+      mimeType: "text/plain",
+      extension: "txt",
+      docType: "note",
+      sizeBytes: buffer.length,
+      sha256Checksum: sha256Hex(buffer),
+      sanitizedOriginalName: sanitizedName,
+      buffer,
+      extractedText: textContent,
+    };
+  }
+
+  throw new Error(
+    "Attachment failed signature inspection. Accepted formats: PDF, JPG, PNG, or TXT notes."
+  );
 }

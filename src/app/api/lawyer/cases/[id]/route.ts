@@ -1,29 +1,40 @@
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
-import { getAuthenticatedLawyerContext } from "@/lib/auth/lawyer-session";
+import { authorizeActiveLawyerForCase } from "@/lib/cases/route-auth";
 import { updateLawyerShowcaseCaseStatus } from "@/lib/cases/showcase";
+import { getCaseWorkspaceBundle } from "@/lib/cases/workspace";
 import { showcaseStatusUpdateSchema } from "@/lib/validation/profile";
+
+export async function GET(
+  _request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await context.params;
+    const auth = await authorizeActiveLawyerForCase(id);
+    if (!auth.ok) return auth.response;
+
+    const bundle = await getCaseWorkspaceBundle(auth.lawyerCtx.profile.id, auth.caseId);
+    if (!bundle) {
+      return NextResponse.json({ error: "Case record not found." }, { status: 404 });
+    }
+
+    return NextResponse.json(bundle);
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to load case workspace." },
+      { status: 500 }
+    );
+  }
+}
 
 export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const lawyerCtx = await getAuthenticatedLawyerContext();
-    if (!lawyerCtx) {
-      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-    }
-    if (lawyerCtx.profile.verification_status !== "active") {
-      return NextResponse.json(
-        { error: "Case status updates require active verification." },
-        { status: 403 }
-      );
-    }
-
     const { id } = await context.params;
-    if (!z.string().uuid().safeParse(id).success) {
-      return NextResponse.json({ error: "Invalid case identifier." }, { status: 400 });
-    }
+    const auth = await authorizeActiveLawyerForCase(id);
+    if (!auth.ok) return auth.response;
 
     const body = await request.json().catch(() => null);
     const parsed = showcaseStatusUpdateSchema.safeParse(body);
@@ -35,8 +46,8 @@ export async function PATCH(
     }
 
     const updated = await updateLawyerShowcaseCaseStatus(
-      lawyerCtx.profile.id,
-      id,
+      auth.lawyerCtx.profile.id,
+      auth.caseId,
       parsed.data.status
     );
 

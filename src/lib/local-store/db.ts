@@ -11,6 +11,10 @@ import type {
   LawyerUserRecord,
   VerificationStatus,
 } from "@/lib/auth/lawyer-session";
+import type {
+  CaseDocumentRecord,
+  CaseWorkspaceState,
+} from "@/lib/cases/types";
 import { getOtpSigningSecret } from "@/lib/env";
 import { constantTimeEqual } from "@/lib/security/crypto";
 
@@ -80,6 +84,8 @@ export interface LocalRegistryDb {
   lawyer_profiles: LawyerProfileRecord[];
   lawyer_documents: LocalDocumentRow[];
   cases_showcase: CaseShowcaseRecord[];
+  case_documents: CaseDocumentRecord[];
+  case_workspaces: CaseWorkspaceState[];
   admin_audit_logs: LocalAuditLogRow[];
   otp_verifications: LocalOtpRow[];
   admin_login_attempts: LocalAdminAttemptRow[];
@@ -103,6 +109,8 @@ const EMPTY_DB: LocalRegistryDb = {
   lawyer_profiles: [],
   lawyer_documents: [],
   cases_showcase: [],
+  case_documents: [],
+  case_workspaces: [],
   admin_audit_logs: [],
   otp_verifications: [],
   admin_login_attempts: [],
@@ -128,6 +136,8 @@ export async function readLocalDb(): Promise<LocalRegistryDb> {
     lawyer_profiles: parsed.lawyer_profiles ?? [],
     lawyer_documents: parsed.lawyer_documents ?? [],
     cases_showcase: parsed.cases_showcase ?? [],
+    case_documents: parsed.case_documents ?? [],
+    case_workspaces: parsed.case_workspaces ?? [],
     admin_audit_logs: parsed.admin_audit_logs ?? [],
     otp_verifications: parsed.otp_verifications ?? [],
     admin_login_attempts: parsed.admin_login_attempts ?? [],

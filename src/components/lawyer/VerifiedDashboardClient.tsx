@@ -10,17 +10,7 @@ import type {
 } from "@/lib/auth/lawyer-session";
 import { CaseLedger } from "@/components/lawyer/CaseLedger";
 import { ProfileEditorModal } from "@/components/lawyer/ProfileEditorModal";
-
-function getInitials(name: string): string {
-  const parts = name
-    .replace(/^adv\.?\s+/i, "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (parts.length === 0) return "AD";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
+import { getLawyerInitials } from "@/lib/ui/format";
 
 export function VerifiedDashboardClient({
   initialContext,
@@ -108,7 +98,7 @@ export function VerifiedDashboardClient({
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <span>{getInitials(context.user.full_name)}</span>
+                <span>{getLawyerInitials(context.user.full_name)}</span>
               )}
             </button>
           </div>

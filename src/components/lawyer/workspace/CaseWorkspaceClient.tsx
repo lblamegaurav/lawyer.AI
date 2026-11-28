@@ -1,0 +1,452 @@
+"use client";
+
+import { useState } from "react";
+import {
+  CheckCircle2,
+  PanelLeftOpen,
+  PanelRightOpen,
+} from "lucide-react";
+import type {
+  CaseShowcaseRecord,
+  LawyerContext,
+  LawyerProfileRecord,
+} from "@/lib/auth/lawyer-session";
+import type {
+  CaseAppointmentEntry,
+  CaseDocumentRecord,
+  CaseHearingEntry,
+  CaseRecordEntry,
+  CaseResultEntry,
+  CaseWorkspaceState,
+  CaseWorkspaceTool,
+  VakalatnamaStatus,
+} from "@/lib/cases/types";
+import { WORKSPACE_TOOLS } from "@/lib/cases/types";
+import type { WorkspaceMutationInput } from "@/lib/validation/workspace";
+import { CASE_STATUS_META } from "@/components/lawyer/CaseLedger";
+import { ProfileEditorModal } from "@/components/lawyer/ProfileEditorModal";
+import { SourcesSidebar } from "@/components/lawyer/workspace/SourcesSidebar";
+import { StudioRightSidebar } from "@/components/lawyer/workspace/StudioRightSidebar";
+import { AiTalkStage } from "@/components/lawyer/workspace/AiTalkStage";
+import { DirectTalkStage } from "@/components/lawyer/workspace/DirectTalkStage";
+import { RecordsStage } from "@/components/lawyer/workspace/RecordsStage";
+import { ResultsStage } from "@/components/lawyer/workspace/ResultsStage";
+import { HearingsStage } from "@/components/lawyer/workspace/HearingsStage";
+import { AppointmentsStage } from "@/components/lawyer/workspace/AppointmentsStage";
+import { DocumentReaderModal } from "@/components/lawyer/workspace/DocumentReaderModal";
+import { AttachmentModal } from "@/components/lawyer/workspace/AttachmentModal";
+
+export function CaseWorkspaceClient({
+  initialContext,
+  initialCase,
+  initialDocuments,
+  initialWorkspace,
+}: {
+  initialContext: LawyerContext;
+  initialCase: CaseShowcaseRecord;
+  initialDocuments: CaseDocumentRecord[];
+  initialWorkspace: CaseWorkspaceState;
+}) {
+  const [context, setContext] = useState<LawyerContext>(initialContext);
+  const [documents, setDocuments] = useState<CaseDocumentRecord[]>(initialDocuments);
+  const [workspace, setWorkspace] = useState<CaseWorkspaceState>(initialWorkspace);
+
+  const [activeTool, setActiveTool] = useState<CaseWorkspaceTool>("ai_talk");
+  const [leftCollapsed, setLeftCollapsed] = useState(false);
+  const [rightCollapsed, setRightCollapsed] = useState(false);
+
+  const [readingDoc, setReadingDoc] = useState<CaseDocumentRecord | null>(null);
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(
+    initialContext.profile.avatar_storage_path ? "/api/lawyer/avatar" : null
+  );
+  const [avatarLoadError, setAvatarLoadError] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  function showToast(msg: string) {
+    setToast(msg);
+    setTimeout(() => {
+      setToast((curr) => (curr === msg ? null : curr));
+    }, 3200);
+  }
+
+  const selectedDocs = documents.filter((d) => d.selected_for_ai);
+  const activeToolLabel =
+    WORKSPACE_TOOLS.find((t) => t.key === activeTool)?.label ?? "AI Talk";
+  const statusMeta = CASE_STATUS_META[initialCase.status];
+
+  async function handleToggleDocument(docId: string, nextValue: boolean) {
+    setDocuments((prev) =>
+      prev.map((d) =>
+        d.id === docId ? { ...d, selected_for_ai: nextValue } : d
+      )
+    );
+    setReadingDoc((curr) =>
+      curr?.id === docId ? { ...curr, selected_for_ai: nextValue } : curr
+    );
+
+    const res = await fetch(
+      `/api/lawyer/cases/${initialCase.id}/documents/${docId}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ selected_for_ai: nextValue }),
+      }
+    );
+    if (!res.ok) {
+      showToast("Failed to sync source selection");
+    }
+  }
+
+  async function handleAiPrompt(prompt: string) {
+    const res = await fetch(`/api/lawyer/cases/${initialCase.id}/ai`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prompt,
+        selectedDocumentIds: selectedDocs.map((d) => d.id),
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error ?? "AI analysis failed.");
+      return;
+    }
+    if (Array.isArray(data.aiMessages)) {
+      setWorkspace((prev) => ({ ...prev, ai_messages: data.aiMessages }));
+    }
+  }
+
+  async function mutateWorkspace(payload: WorkspaceMutationInput, feedback?: string) {
+    const res = await fetch(`/api/lawyer/cases/${initialCase.id}/workspace`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.error ?? "Failed to update workspace.");
+      return;
+    }
+    if (data.workspace) {
+      setWorkspace(data.workspace as CaseWorkspaceState);
+      if (feedback) showToast(feedback);
+    }
+  }
+
+  function handleOpenDocumentByTitle(title: string) {
+    const found = documents.find((d) => d.title === title);
+    if (found) setReadingDoc(found);
+  }
+
+  return (
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row bg-[#F9F8F6]">
+      {/* Mobile / Small Screen Panel Switcher */}
+      <div className="flex items-center justify-between gap-2 border-b border-[#E5E4E0] bg-[#FFFFFF] px-4 py-2.5 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setLeftCollapsed((c) => !c)}
+          className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] px-2.5 py-1 text-xs font-medium text-[#18181B]"
+        >
+          <PanelLeftOpen className="h-3.5 w-3.5 text-[#2B5B84]" />
+          Sources ({documents.length})
+        </button>
+
+        <span className="font-mono text-[11px] font-medium text-[#2B5B84]">
+          {initialCase.case_ref}
+        </span>
+
+        <button
+          type="button"
+          onClick={() => setRightCollapsed((c) => !c)}
+          className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] px-2.5 py-1 text-xs font-medium text-[#18181B]"
+        >
+          Studio
+          <PanelRightOpen className="h-3.5 w-3.5 text-[#2B5B84]" />
+        </button>
+      </div>
+
+      {/* LEFT COLUMN (22% Width on Desktop, Collapsible) */}
+      {!leftCollapsed && (
+        <aside
+          aria-label="Case Sources Sidebar"
+          className="w-full lg:w-[22%] lg:min-w-[260px] lg:h-full border-b lg:border-b-0 lg:border-r border-[#E5E4E0] shrink-0 overflow-hidden"
+        >
+          <SourcesSidebar
+            documents={documents}
+            selectedCount={selectedDocs.length}
+            onToggleDocument={(id, next) => void handleToggleDocument(id, next)}
+            onOpenDocument={(doc) => setReadingDoc(doc)}
+            onOpenAttach={() => setAttachOpen(true)}
+            onCollapse={() => setLeftCollapsed(true)}
+          />
+        </aside>
+      )}
+
+      {/* CENTER COLUMN (53% Base Width, Expands Cleanly if Sides Collapse) */}
+      <main className="flex-1 min-w-0 lg:h-full flex flex-col bg-[#F9F8F6] overflow-hidden">
+        {/* Top Context Header */}
+        <header className="border-b border-[#E5E4E0] bg-[#FFFFFF] px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {leftCollapsed && (
+              <button
+                type="button"
+                onClick={() => setLeftCollapsed(false)}
+                aria-label="Expand sources panel"
+                title="Show Sources Panel"
+                className="hidden lg:inline-flex items-center gap-1 rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] px-2 py-1 text-[11px] font-medium text-[#57534E] hover:bg-[#EFF4F8] hover:text-[#2B5B84]"
+              >
+                <PanelLeftOpen className="h-3.5 w-3.5" />
+                Sources
+              </button>
+            )}
+
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[#57534E]">
+                  {initialCase.case_ref}
+                </span>
+                <span
+                  className={`rounded-[4px] border px-2 py-0.5 font-mono text-[10px] font-medium uppercase ${statusMeta.className}`}
+                >
+                  {statusMeta.label}
+                </span>
+                <span className="font-mono text-[11px] text-[#57534E]">
+                  · {initialCase.client_name}
+                </span>
+              </div>
+              <h1 className="mt-0.5 truncate text-sm font-semibold text-[#18181B]">
+                {initialCase.title}
+              </h1>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="rounded-[4px] border border-[#2B5B84]/35 bg-[#EFF4F8] px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[#2B5B84]">
+              {activeToolLabel}
+            </span>
+            <span className="rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.06em] text-[#57534E]">
+              {selectedDocs.length} AI {selectedDocs.length === 1 ? "Source" : "Sources"}
+            </span>
+
+            {rightCollapsed && (
+              <button
+                type="button"
+                onClick={() => setRightCollapsed(false)}
+                aria-label="Expand studio panel"
+                title="Show Studio Panel"
+                className="hidden lg:inline-flex items-center gap-1 rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] px-2 py-1 text-[11px] font-medium text-[#57534E] hover:bg-[#EFF4F8] hover:text-[#2B5B84]"
+              >
+                Studio
+                <PanelRightOpen className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </header>
+
+        {/* Active Center View */}
+        <div className="flex-1 min-h-0 overflow-hidden">
+          {activeTool === "ai_talk" && (
+            <AiTalkStage
+              caseItem={initialCase}
+              documents={documents}
+              messages={workspace.ai_messages}
+              onSendPrompt={handleAiPrompt}
+              onOpenDocumentByTitle={handleOpenDocumentByTitle}
+              onSaveToOutputs={async (title, content) =>
+                mutateWorkspace(
+                  { action: "save_output", title, content },
+                  "Saved brief to Case Outputs"
+                )
+              }
+              onOpenAttachment={() => setAttachOpen(true)}
+            />
+          )}
+
+          {activeTool === "direct_talk" && (
+            <DirectTalkStage
+              caseItem={initialCase}
+              messages={workspace.client_messages}
+              onSendMessage={async (body) =>
+                mutateWorkspace({ action: "send_client_message", body })
+              }
+              onOpenAttachment={() => setAttachOpen(true)}
+            />
+          )}
+
+          {activeTool === "records" && (
+            <RecordsStage
+              vakalatnamaStatus={workspace.vakalatnama_status}
+              scratchpad={workspace.scratchpad}
+              records={workspace.records}
+              onSaveMeta={async (status: VakalatnamaStatus, notes: string) =>
+                mutateWorkspace(
+                  {
+                    action: "save_records_meta",
+                    vakalatnamaStatus: status,
+                    scratchpad: notes,
+                  },
+                  "Records & private notes saved"
+                )
+              }
+              onAddRecord={async (entry: Omit<CaseRecordEntry, "id">) =>
+                mutateWorkspace(
+                  { action: "add_record", ...entry },
+                  "Case record entry added"
+                )
+              }
+            />
+          )}
+
+          {activeTool === "results" && (
+            <ResultsStage
+              caseId={initialCase.id}
+              results={workspace.results}
+              onAddResult={async (entry: Omit<CaseResultEntry, "id">) =>
+                mutateWorkspace(
+                  { action: "add_result", ...entry },
+                  "Court order added"
+                )
+              }
+            />
+          )}
+
+          {activeTool === "hearings" && (
+            <HearingsStage
+              hearings={workspace.hearings}
+              onAddHearing={async (
+                entry: Omit<CaseHearingEntry, "id" | "actionDone" | "status">
+              ) =>
+                mutateWorkspace(
+                  { action: "add_hearing", ...entry },
+                  "Hearing date scheduled"
+                )
+              }
+              onToggleActionDone={async (hearingId, actionDone) =>
+                mutateWorkspace({
+                  action: "toggle_hearing_action",
+                  hearingId,
+                  actionDone,
+                })
+              }
+            />
+          )}
+
+          {activeTool === "appointments" && (
+            <AppointmentsStage
+              caseItem={initialCase}
+              appointments={workspace.appointments}
+              onAddAppointment={async (
+                entry: Omit<CaseAppointmentEntry, "id" | "status">
+              ) =>
+                mutateWorkspace(
+                  { action: "add_appointment", ...entry },
+                  "Consultation slot proposed"
+                )
+              }
+              onUpdateStatus={async (appointmentId, status) =>
+                mutateWorkspace(
+                  { action: "update_appointment_status", appointmentId, status },
+                  `Appointment marked ${status}`
+                )
+              }
+            />
+          )}
+        </div>
+      </main>
+
+      {/* RIGHT COLUMN (25% Width on Desktop, Collapsible) */}
+      {!rightCollapsed && (
+        <aside
+          aria-label="Studio Feature Grid Sidebar"
+          className="w-full lg:w-[25%] lg:min-w-[290px] lg:h-full border-t lg:border-t-0 lg:border-l border-[#E5E4E0] shrink-0 overflow-hidden"
+        >
+          <StudioRightSidebar
+            lawyerName={context.user.full_name}
+            barEnrollmentNumber={context.profile.bar_enrollment_number}
+            avatarUrl={avatarUrl}
+            avatarLoadError={avatarLoadError}
+            onAvatarLoadError={() => setAvatarLoadError(true)}
+            onOpenProfileModal={() => setProfileModalOpen(true)}
+            activeTool={activeTool}
+            onSelectTool={(t) => setActiveTool(t)}
+            savedOutputs={workspace.saved_outputs}
+            hearings={workspace.hearings}
+            appointments={workspace.appointments}
+            onDeleteOutput={(outputId) =>
+              void mutateWorkspace(
+                { action: "delete_output", outputId },
+                "Saved output removed"
+              )
+            }
+            onCopyOutput={(text) => {
+              void navigator.clipboard?.writeText(text);
+              showToast("Copied to clipboard");
+            }}
+            onConfirmAppointment={(appointmentId) =>
+              void mutateWorkspace(
+                {
+                  action: "update_appointment_status",
+                  appointmentId,
+                  status: "Confirmed",
+                },
+                "Appointment confirmed"
+              )
+            }
+            onCollapse={() => setRightCollapsed(true)}
+          />
+        </aside>
+      )}
+
+      {/* Inline Document Reader Modal */}
+      <DocumentReaderModal
+        doc={readingDoc}
+        caseId={initialCase.id}
+        onToggleSelected={(id, next) => void handleToggleDocument(id, next)}
+        onClose={() => setReadingDoc(null)}
+      />
+
+      {/* Quick File / Note Attachment Modal */}
+      <AttachmentModal
+        open={attachOpen}
+        caseId={initialCase.id}
+        onAdded={(doc) => {
+          setDocuments((prev) => [...prev, doc]);
+          showToast(`Added source: ${doc.title}`);
+        }}
+        onClose={() => setAttachOpen(false)}
+      />
+
+      {/* Medium Profile Editor Modal (Shared Avatar Trigger) */}
+      <ProfileEditorModal
+        open={profileModalOpen}
+        context={context}
+        avatarUrl={avatarUrl && !avatarLoadError ? avatarUrl : null}
+        onAvatarUpdated={(newUrl) => {
+          setAvatarLoadError(false);
+          setAvatarUrl(newUrl);
+          showToast("Profile photo updated");
+        }}
+        onProfileSaved={(updatedProfile: LawyerProfileRecord, message: string) => {
+          setContext((prev) => ({ ...prev, profile: updatedProfile }));
+          setProfileModalOpen(false);
+          showToast(message);
+        }}
+        onClose={() => setProfileModalOpen(false)}
+      />
+
+      {/* Instant Toast Notification */}
+      {toast && (
+        <div
+          role="status"
+          className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-[4px] border border-[#D7E3DB] bg-[#F0F5F1] px-4 py-2.5 text-xs font-medium text-[#2D5A3C]"
+        >
+          <CheckCircle2 className="h-4 w-4" />
+          <span>{toast}</span>
+        </div>
+      )}
+    </div>
+  );
+}
