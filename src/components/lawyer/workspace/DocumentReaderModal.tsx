@@ -124,7 +124,7 @@ export function DocumentReaderModal({
           <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#18181B]">
             <input
               type="checkbox"
-              checked={doc.selected_for_ai}
+              checked={Boolean(doc.selected_for_ai)}
               onChange={(e) => onToggleSelected(doc.id, e.target.checked)}
               className="h-4 w-4 accent-[#2B5B84]"
             />

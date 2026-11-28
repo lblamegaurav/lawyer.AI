@@ -89,7 +89,7 @@ export function SourcesSidebar({
               <div className="flex items-start gap-2.5">
                 <input
                   type="checkbox"
-                  checked={doc.selected_for_ai}
+                  checked={Boolean(doc.selected_for_ai)}
                   onChange={(e) => onToggleDocument(doc.id, e.target.checked)}
                   aria-label={`Include ${doc.title} in AI context`}
                   className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#2B5B84]"

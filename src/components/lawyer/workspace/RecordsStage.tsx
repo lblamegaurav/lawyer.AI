@@ -19,8 +19,10 @@ export function RecordsStage({
   onSaveMeta: (status: VakalatnamaStatus, notes: string) => Promise<void>;
   onAddRecord: (entry: Omit<CaseRecordEntry, "id">) => Promise<void>;
 }) {
-  const [status, setStatus] = useState<VakalatnamaStatus>(vakalatnamaStatus);
-  const [notes, setNotes] = useState(scratchpad);
+  const [status, setStatus] = useState<VakalatnamaStatus>(
+    vakalatnamaStatus ?? "Executed by Client"
+  );
+  const [notes, setNotes] = useState(scratchpad ?? "");
   const [savingMeta, setSavingMeta] = useState(false);
 
   const [showAdd, setShowAdd] = useState(false);

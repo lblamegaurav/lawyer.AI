@@ -116,7 +116,10 @@ export function AttachmentModal({
         <div className="grid grid-cols-2 border-b border-[#E5E4E0]">
           <button
             type="button"
-            onClick={() => setMode("file")}
+            onClick={() => {
+              setMode("file");
+              setError(null);
+            }}
             className={`flex items-center justify-center gap-2 py-2.5 text-xs font-medium ${
               mode === "file"
                 ? "border-b-2 border-[#2B5B84] bg-[#EFF4F8] text-[#2B5B84]"
@@ -128,7 +131,10 @@ export function AttachmentModal({
           </button>
           <button
             type="button"
-            onClick={() => setMode("note")}
+            onClick={() => {
+              setMode("note");
+              setError(null);
+            }}
             className={`flex items-center justify-center gap-2 border-l border-[#E5E4E0] py-2.5 text-xs font-medium ${
               mode === "note"
                 ? "border-b-2 border-[#2B5B84] bg-[#EFF4F8] text-[#2B5B84]"
@@ -159,12 +165,17 @@ export function AttachmentModal({
           </div>
 
           {mode === "file" ? (
-            <>
+            <div key="attach-mode-file" className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-[#18181B]">
+                <label
+                  htmlFor="attach-file-input"
+                  className="mb-1.5 block text-xs font-medium text-[#18181B]"
+                >
                   Select Document (PDF, JPG, PNG, TXT · Max 5 MB)
                 </label>
                 <input
+                  key="attach-file-input"
+                  id="attach-file-input"
                   type="file"
                   accept=".pdf,.jpg,.jpeg,.png,.txt,.md"
                   onChange={(e) => setFile(e.target.files?.[0] ?? null)}
@@ -172,10 +183,15 @@ export function AttachmentModal({
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-[#18181B]">
+                <label
+                  htmlFor="attach-file-title"
+                  className="mb-1.5 block text-xs font-medium text-[#18181B]"
+                >
                   Custom Title (optional)
                 </label>
                 <input
+                  key="attach-file-title"
+                  id="attach-file-title"
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -183,14 +199,19 @@ export function AttachmentModal({
                   className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-2 text-xs text-[#18181B]"
                 />
               </div>
-            </>
+            </div>
           ) : (
-            <>
+            <div key="attach-mode-note" className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-[#18181B]">
+                <label
+                  htmlFor="attach-note-title"
+                  className="mb-1.5 block text-xs font-medium text-[#18181B]"
+                >
                   Note Title
                 </label>
                 <input
+                  key="attach-note-title"
+                  id="attach-note-title"
                   type="text"
                   required
                   value={title}
@@ -200,10 +221,15 @@ export function AttachmentModal({
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-[#18181B]">
+                <label
+                  htmlFor="attach-note-content"
+                  className="mb-1.5 block text-xs font-medium text-[#18181B]"
+                >
                   Note Contents (indexed immediately for AI Talk)
                 </label>
                 <textarea
+                  key="attach-note-content"
+                  id="attach-note-content"
                   rows={5}
                   required
                   value={contentText}
@@ -212,7 +238,7 @@ export function AttachmentModal({
                   className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-2 text-xs leading-relaxed text-[#18181B]"
                 />
               </div>
-            </>
+            </div>
           )}
 
           {error && (
