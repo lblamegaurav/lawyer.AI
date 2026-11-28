@@ -25,10 +25,10 @@ async function LawyerPortalGate() {
     <div className="mx-auto w-full max-w-2xl space-y-5">
       <Link
         href="/"
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#18181B]"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink-black"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        Back to Portal Selection
+        Back
       </Link>
       <AuthPalette />
     </div>
@@ -37,13 +37,13 @@ async function LawyerPortalGate() {
 
 export default function LawyerAuthPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#F9F8F6]">
-      <PortalHeader />
+    <div className="min-h-screen flex flex-col bg-offwhite">
+      <PortalHeader portalLabel="Lawyer Portal" />
       <main className="flex-1 px-6 py-10 sm:py-12">
         <Suspense
           fallback={
-            <div className="mx-auto max-w-2xl rounded-[6px] border border-[#E5E4E0] bg-[#FFFFFF] p-8 font-mono text-xs uppercase tracking-[0.12em] text-[#57534E]">
-              INITIALIZING COUNSEL PORTAL...
+            <div className="mx-auto max-w-2xl rounded-xl border border-border-warm bg-surface-white p-8 text-xs font-medium text-ink-muted">
+              Loading Lawyer Portal...
             </div>
           }
         >

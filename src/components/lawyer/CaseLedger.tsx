@@ -22,32 +22,35 @@ import { formatTabularDate } from "@/lib/ui/format";
 
 export const CASE_STATUS_META: Record<
   CaseShowcaseStatus,
-  { label: string; className: string }
+  { label: string; className: string; dotClass: string }
 > = {
   new_inquiry: {
     label: "New Inquiry",
-    className: "text-[#7C5824] bg-[#F8F4EC] border-[#E8DEC8]",
+    className: "text-ink-brown bg-beige border-border-warm",
+    dotClass: "bg-ink-brown",
   },
   active: {
     label: "Active",
-    className: "text-[#2D5A3C] bg-[#F0F5F1] border-[#D7E3DB]",
+    className: "text-amber-800 bg-amber-50 border-amber-200",
+    dotClass: "bg-amber-500",
   },
   closed: {
     label: "Closed",
-    className: "text-[#57534E] bg-[#F9F8F6] border-[#E5E4E0]",
+    className: "text-emerald-800 bg-emerald-50 border-emerald-200",
+    dotClass: "bg-emerald-600",
   },
 };
 
 function PracticeIcon({ area }: { area: string }) {
   const lower = area.toLowerCase();
-  if (lower.includes("criminal")) return <Gavel className="h-4 w-4 text-[#2B5B84]" />;
+  if (lower.includes("criminal")) return <Gavel className="h-4 w-4 text-ink-brown" />;
   if (lower.includes("real estate") || lower.includes("property"))
-    return <Building2 className="h-4 w-4 text-[#2B5B84]" />;
-  if (lower.includes("corporate")) return <Briefcase className="h-4 w-4 text-[#2B5B84]" />;
-  if (lower.includes("family")) return <Users className="h-4 w-4 text-[#2B5B84]" />;
-  if (lower.includes("cyber")) return <Laptop className="h-4 w-4 text-[#2B5B84]" />;
-  if (lower.includes("tax")) return <FileText className="h-4 w-4 text-[#2B5B84]" />;
-  return <Scale className="h-4 w-4 text-[#2B5B84]" />;
+    return <Building2 className="h-4 w-4 text-ink-brown" />;
+  if (lower.includes("corporate")) return <Briefcase className="h-4 w-4 text-ink-brown" />;
+  if (lower.includes("family")) return <Users className="h-4 w-4 text-ink-brown" />;
+  if (lower.includes("cyber")) return <Laptop className="h-4 w-4 text-ink-brown" />;
+  if (lower.includes("tax")) return <FileText className="h-4 w-4 text-ink-brown" />;
+  return <Scale className="h-4 w-4 text-ink-brown" />;
 }
 
 export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[] }) {
@@ -112,8 +115,8 @@ export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
           <MicroLabel>CASE LEDGER</MicroLabel>
-          <h1 className="mt-1 text-xl font-semibold tracking-tight text-[#18181B]">
-            Client Matters &amp; Inquiries
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink-black">
+            Client Cases &amp; Inquiries
           </h1>
         </div>
 
@@ -139,10 +142,10 @@ export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[
               key={pill.key}
               type="button"
               onClick={() => setFilter(pill.key)}
-              className={`rounded-[4px] border px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                 filter === pill.key
-                  ? "border-[#2B5B84] bg-[#EFF4F8] text-[#2B5B84]"
-                  : "border-[#E5E4E0] bg-[#FFFFFF] text-[#57534E] hover:bg-[#F9F8F6]"
+                  ? "border-ink-brown bg-ink-brown text-offwhite"
+                  : "border-border-warm bg-beige text-ink-brown hover:bg-beige-dark"
               }`}
             >
               {pill.label}
@@ -150,49 +153,49 @@ export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[
           ))}
 
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#57534E]" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-ink-muted" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search client name or case title..."
-              className="w-56 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] py-1.5 pl-8 pr-2.5 text-xs text-[#18181B] placeholder:text-[#A8A29E]"
+              placeholder="Search client or case title..."
+              className="w-56 rounded-lg border border-border-warm bg-surface-white py-1.5 pl-8 pr-3 text-xs text-ink-black placeholder:text-ink-muted/70"
             />
           </div>
         </div>
       </div>
 
-      {/* NotebookLM-Style Horizontal Ledger */}
-      <div className="rounded-[6px] border border-[#E5E4E0] bg-[#FFFFFF] overflow-visible">
+      {/* Horizontal Ledger */}
+      <div className="rounded-xl border border-border-warm bg-surface-white shadow-sm overflow-visible">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="border-b border-[#E5E4E0] bg-[#F9F8F6]">
-                <th className="px-5 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#57534E]">
+              <tr className="border-b border-border-warm bg-beige/45">
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                   Case / Inquiry Title
                 </th>
-                <th className="px-4 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#57534E]">
+                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                   Practice Area
                 </th>
-                <th className="px-4 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#57534E]">
+                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                   Received Date
                 </th>
-                <th className="px-4 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#57534E]">
+                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                   Court Level
                 </th>
-                <th className="px-5 py-3 text-right font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#57534E]">
+                <th className="px-5 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                   Status
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E5E4E0]">
+            <tbody className="divide-y divide-border-warm">
               {visibleCases.length === 0 ? (
                 <tr>
                   <td
                     colSpan={5}
-                    className="px-5 py-10 text-center text-xs text-[#57534E]"
+                    className="px-5 py-10 text-center text-xs text-ink-muted"
                   >
-                    No matters match the current filter.
+                    No cases match the current filter.
                   </td>
                 </tr>
               ) : (
@@ -211,18 +214,18 @@ export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[
                           openCaseWorkspace(item.id);
                         }
                       }}
-                      className="cursor-pointer transition-colors hover:bg-[#EFF4F8]/70"
+                      className="cursor-pointer transition-colors hover:bg-beige/40"
                     >
                       <td className="px-5 py-3.5">
                         <div className="flex items-start gap-3">
-                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6]">
+                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-warm bg-beige/60">
                             <PracticeIcon area={item.practice_area} />
                           </div>
                           <div className="min-w-0">
-                            <div className="text-sm font-medium leading-snug text-[#18181B]">
+                            <div className="text-sm font-medium leading-snug text-ink-black">
                               {item.title}
                             </div>
-                            <div className="mt-0.5 flex items-center gap-2 text-xs text-[#57534E]">
+                            <div className="mt-0.5 flex items-center gap-2 text-xs text-ink-muted">
                               <span>{item.client_name}</span>
                               <span>·</span>
                               <span className="font-mono text-[11px]">
@@ -233,15 +236,15 @@ export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[
                         </div>
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-3.5 text-xs font-medium text-[#18181B]">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-xs font-medium text-ink-black">
                         {item.practice_area}
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs tabular-nums text-[#57534E]">
+                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs tabular-nums text-ink-muted">
                         {formatTabularDate(item.received_at)}
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-3.5 text-xs text-[#57534E]">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-xs text-ink-muted">
                         {item.court_level}
                       </td>
 
@@ -251,8 +254,9 @@ export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[
                       >
                         <div className="inline-flex items-center justify-end gap-2">
                           <span
-                            className={`inline-flex items-center rounded-[4px] border px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.06em] ${statusMeta.className}`}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${statusMeta.className}`}
                           >
+                            <span className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`} />
                             {statusMeta.label}
                           </span>
 
@@ -263,18 +267,18 @@ export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[
                               setOpenMenuId(menuOpen ? null : item.id)
                             }
                             aria-label={`Actions for ${item.title}`}
-                            className="rounded-[4px] p-1 text-[#57534E] hover:bg-[#FFFFFF] hover:text-[#18181B]"
+                            className="rounded-md p-1 text-ink-muted hover:bg-beige hover:text-ink-black"
                           >
                             <MoreVertical className="h-4 w-4" />
                           </button>
                         </div>
 
                         {menuOpen && (
-                          <div className="absolute right-5 top-11 z-20 w-48 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] py-1 text-left">
+                          <div className="absolute right-5 top-11 z-20 w-48 rounded-lg border border-border-warm bg-surface-white py-1 text-left shadow-md">
                             <button
                               type="button"
                               onClick={() => openCaseWorkspace(item.id)}
-                              className="block w-full px-3 py-1.5 text-xs font-medium text-[#2B5B84] hover:bg-[#EFF4F8]"
+                              className="block w-full px-3 py-1.5 text-xs font-medium text-ink-brown hover:bg-beige"
                             >
                               Open Case Workspace
                             </button>
@@ -283,21 +287,21 @@ export function CaseLedger({ initialCases }: { initialCases: CaseShowcaseRecord[
                               onClick={() =>
                                 handleStatusChange(item.id, "new_inquiry")
                               }
-                              className="block w-full px-3 py-1.5 text-xs text-[#7C5824] hover:bg-[#F8F4EC]"
+                              className="block w-full px-3 py-1.5 text-xs text-ink-brown hover:bg-beige/60"
                             >
                               Mark New Inquiry
                             </button>
                             <button
                               type="button"
                               onClick={() => handleStatusChange(item.id, "active")}
-                              className="block w-full px-3 py-1.5 text-xs text-[#2D5A3C] hover:bg-[#F0F5F1]"
+                              className="block w-full px-3 py-1.5 text-xs text-amber-800 hover:bg-amber-50"
                             >
                               Mark Active
                             </button>
                             <button
                               type="button"
                               onClick={() => handleStatusChange(item.id, "closed")}
-                              className="block w-full px-3 py-1.5 text-xs text-[#57534E] hover:bg-[#F9F8F6]"
+                              className="block w-full px-3 py-1.5 text-xs text-emerald-800 hover:bg-emerald-50"
                             >
                               Mark Closed
                             </button>

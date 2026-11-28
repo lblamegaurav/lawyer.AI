@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getLawyerShowcaseCases } from "@/lib/cases/showcase";
@@ -11,38 +12,36 @@ import {
   toggleCaseDocumentSelection,
 } from "@/lib/cases/workspace";
 import { MAX_DOCUMENT_BYTES, validateUploadedCaseAttachment } from "@/lib/security/file-validation";
-import { mutateLocalDb } from "@/lib/local-store/db";
 import { workspaceMutationSchema } from "@/lib/validation/workspace";
 
 describe("3-Pane Case Workspace DAL, Ownership Isolation & Tooling", () => {
-  const createdLawyerProfileIds: string[] = [];
   const prevSupaUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const prevLocalDir = process.env.LOCAL_DATA_DIR;
+  let tmpDataDir = "";
 
   beforeAll(() => {
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    tmpDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "lexverify-ws-"));
+    process.env.LOCAL_DATA_DIR = tmpDataDir;
   });
 
-  afterAll(async () => {
+  afterAll(() => {
     if (prevSupaUrl !== undefined) {
       process.env.NEXT_PUBLIC_SUPABASE_URL = prevSupaUrl;
     }
-    await mutateLocalDb((db) => {
-      db.cases_showcase = db.cases_showcase.filter(
-        (c) => !createdLawyerProfileIds.includes(c.lawyer_profile_id ?? "")
-      );
-      db.case_documents = db.case_documents.filter(
-        (d) => !createdLawyerProfileIds.includes(d.lawyer_profile_id)
-      );
-      db.case_workspaces = db.case_workspaces.filter(
-        (w) => !createdLawyerProfileIds.includes(w.lawyer_profile_id)
-      );
-    });
+    if (prevLocalDir === undefined) {
+      delete process.env.LOCAL_DATA_DIR;
+    } else {
+      process.env.LOCAL_DATA_DIR = prevLocalDir;
+    }
+    if (tmpDataDir) {
+      fs.rmSync(tmpDataDir, { recursive: true, force: true });
+    }
   });
 
   it("seeds showcase cases with nullable client_user_id and strictly enforces lawyer ownership", async () => {
     const lawyerAProfileId = crypto.randomUUID();
     const lawyerBProfileId = crypto.randomUUID();
-    createdLawyerProfileIds.push(lawyerAProfileId, lawyerBProfileId);
 
     const casesA = await getLawyerShowcaseCases(lawyerAProfileId);
     expect(casesA.length).toBeGreaterThanOrEqual(6);
@@ -68,7 +67,6 @@ describe("3-Pane Case Workspace DAL, Ownership Isolation & Tooling", () => {
 
   it("toggles document AI selection, adds lawyer notes, and cites selected sources in AI Talk", async () => {
     const lawyerId = crypto.randomUUID();
-    createdLawyerProfileIds.push(lawyerId);
 
     const cases = await getLawyerShowcaseCases(lawyerId);
     const firstCase = cases[0];
@@ -108,7 +106,6 @@ describe("3-Pane Case Workspace DAL, Ownership Isolation & Tooling", () => {
 
   it("persists all 6 studio view mutations and validates discriminated schemas", async () => {
     const lawyerId = crypto.randomUUID();
-    createdLawyerProfileIds.push(lawyerId);
 
     const cases = await getLawyerShowcaseCases(lawyerId);
     const targetCase = cases[0];

@@ -1,33 +1,34 @@
 import { Suspense } from "react";
-import { PortalHeader } from "@/components/ui/PortalHeader";
 import { requireClientUserRouteAccess } from "@/lib/auth/user-session";
+import { getClientUserCases, listVerifiedLawyersForUser } from "@/lib/user/portal";
+import { UserPortalClient } from "@/components/user/UserPortalClient";
 
-async function UserBlankWorkspace() {
+async function UserPortalContent() {
   const user = await requireClientUserRouteAccess();
+  const [cases, verifiedLawyers] = await Promise.all([
+    getClientUserCases(user.id),
+    listVerifiedLawyersForUser(),
+  ]);
 
   return (
-    <>
-      <PortalHeader
-        authenticatedUser={user.fullName || user.email}
-        barEnrollmentNumber={user.fullName ? user.email : null}
-      />
-      <main className="flex-1 bg-[#F9F8F6]" aria-label="User Workspace" />
-    </>
+    <UserPortalClient
+      user={user}
+      initialCases={cases}
+      verifiedLawyers={verifiedLawyers}
+    />
   );
 }
 
 export default function UserHomePage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#F9F8F6]">
-      <Suspense
-        fallback={
-          <div className="min-h-screen flex items-center justify-center bg-[#F9F8F6] font-mono text-xs uppercase tracking-[0.12em] text-[#57534E]">
-            LOADING...
-          </div>
-        }
-      >
-        <UserBlankWorkspace />
-      </Suspense>
-    </div>
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-offwhite text-xs font-medium text-ink-muted">
+          Loading workspace...
+        </div>
+      }
+    >
+      <UserPortalContent />
+    </Suspense>
   );
 }

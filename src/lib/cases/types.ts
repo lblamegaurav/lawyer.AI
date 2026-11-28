@@ -105,6 +105,23 @@ export interface CaseSavedOutput {
   createdAt: string;
 }
 
+export interface ClientAiMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  createdAt: string;
+}
+
+export interface ClientAiConversationRecord {
+  id: string;
+  client_user_id: string;
+  case_id: string | null;
+  title: string;
+  messages: ClientAiMessage[];
+  created_at: string;
+  updated_at: string;
+}
+
 export interface CaseWorkspaceState {
   case_id: string;
   lawyer_profile_id: string;

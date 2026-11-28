@@ -17,11 +17,11 @@ async function SuspendedContent() {
         barEnrollmentNumber={context.profile.bar_enrollment_number}
       />
       <main className="flex-1 px-6 py-12">
-        <div className="mx-auto max-w-2xl rounded-[6px] border border-[#EAD5D2] bg-[#FFFFFF]">
-          <div className="flex items-center justify-between border-b border-[#EAD5D2] bg-[#F9F1F0] px-6 py-4">
-            <div className="flex items-center gap-2 text-[#8C3B32]">
+        <div className="mx-auto max-w-2xl rounded-xl border border-[#fecaca] bg-[#ffffff]">
+          <div className="flex items-center justify-between border-b border-[#fecaca] bg-[#fef2f2] px-6 py-4">
+            <div className="flex items-center gap-2 text-[#991b1b]">
               <ShieldOff className="h-4 w-4" />
-              <MicroLabel className="text-[#8C3B32]">
+              <MicroLabel className="text-[#991b1b]">
                 ACCOUNT SUSPENSION NOTICE
               </MicroLabel>
             </div>
@@ -30,12 +30,12 @@ async function SuspendedContent() {
 
           <div className="p-6 space-y-5">
             <div>
-              <h1 className="text-lg font-semibold text-[#18181B]">
+              <h1 className="text-lg font-semibold text-[#14110f]">
                 Counsel Chamber Access Suspended
               </h1>
-              <p className="mt-1 text-xs leading-relaxed text-[#57534E]">
+              <p className="mt-1 text-xs leading-relaxed text-[#6e5d53]">
                 Advocate{" "}
-                <span className="font-medium text-[#18181B]">
+                <span className="font-medium text-[#14110f]">
                   {context.user.full_name}
                 </span>{" "}
                 (<span className="font-mono">{context.profile.bar_enrollment_number}</span>
@@ -43,25 +43,25 @@ async function SuspendedContent() {
               </p>
             </div>
 
-            <div className="rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] p-4">
+            <div className="rounded-lg border border-[#dfd7ca] bg-[#faf8f5] p-4">
               <MicroLabel>RECORDED SUSPENSION REASON</MicroLabel>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#18181B]">
+              <p className="mt-1.5 text-sm leading-relaxed text-[#14110f]">
                 {context.profile.suspension_reason ||
                   "Compliance verification audit pending resolution."}
               </p>
             </div>
 
-            <div className="border-t border-[#E5E4E0] pt-4 space-y-2">
+            <div className="border-t border-[#dfd7ca] pt-4 space-y-2">
               <MicroLabel>COMPLIANCE & REINSTATEMENT DESK</MicroLabel>
-              <div className="flex flex-col gap-2 text-xs text-[#18181B] sm:flex-row sm:gap-6">
+              <div className="flex flex-col gap-2 text-xs text-[#14110f] sm:flex-row sm:gap-6">
                 <a
                   href={`mailto:${support.email}`}
-                  className="inline-flex items-center gap-1.5 text-[#2B5B84] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-[#2c1e16] hover:underline"
                 >
                   <Mail className="h-3.5 w-3.5" />
                   {support.email}
                 </a>
-                <span className="inline-flex items-center gap-1.5 font-mono text-[#57534E]">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[#6e5d53]">
                   <Phone className="h-3.5 w-3.5" />
                   {support.phone}
                 </span>
@@ -76,10 +76,10 @@ async function SuspendedContent() {
 
 export default function AccountSuspendedPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#F9F8F6]">
+    <div className="min-h-screen flex flex-col bg-[#faf8f5]">
       <Suspense
         fallback={
-          <div className="p-10 font-mono text-xs uppercase tracking-[0.12em] text-[#57534E]">
+          <div className="p-10 font-mono text-xs uppercase tracking-[0.12em] text-[#6e5d53]">
             LOADING ACCOUNT STATUS...
           </div>
         }

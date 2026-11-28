@@ -140,23 +140,23 @@ export function WorkspacePillInputBar({
   return (
     <div className="space-y-1.5">
       {listening && (
-        <div className="flex items-center gap-2 px-3 font-mono text-[10px] uppercase tracking-[0.1em] text-[#2B5B84]">
-          <span className="h-2 w-2 rounded-full bg-[#2B5B84] animate-pulse" />
+        <div className="flex items-center gap-2 px-3 font-mono text-[10px] uppercase tracking-[0.1em] text-[#2c1e16]">
+          <span className="h-2 w-2 rounded-full bg-[#2c1e16] animate-pulse" />
           Listening via microphone (en-IN)... click mic to stop
         </div>
       )}
       {micNote && !listening && (
-        <div className="px-3 text-[11px] text-[#7C5824]">{micNote}</div>
+        <div className="px-3 text-[11px] text-[#2c1e16]">{micNote}</div>
       )}
 
-      <div className="flex items-end gap-2 rounded-full border border-[#E5E4E0] bg-[#FFFFFF] px-2.5 py-2">
+      <div className="flex items-end gap-2 rounded-full border border-[#dfd7ca] bg-[#ffffff] px-2.5 py-2">
         <button
           type="button"
           onClick={onOpenAttachment}
           disabled={disabled}
           aria-label="Attach case file or note"
           title="Attach Document or Lawyer Note"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E5E4E0] bg-[#F9F8F6] text-[#18181B] transition-colors hover:border-[#2B5B84] hover:bg-[#EFF4F8] hover:text-[#2B5B84] disabled:opacity-50"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#dfd7ca] bg-[#faf8f5] text-[#14110f] transition-colors hover:border-[#2c1e16] hover:bg-[#f2ede4] hover:text-[#2c1e16] disabled:opacity-50"
         >
           <Plus className="h-4 w-4" />
         </button>
@@ -169,7 +169,7 @@ export function WorkspacePillInputBar({
           onKeyDown={handleKeyDown}
           disabled={disabled || submitting}
           placeholder={placeholder}
-          className="max-h-32 min-h-[24px] flex-1 resize-none bg-transparent py-1.5 text-sm text-[#18181B] placeholder:text-[#A8A29E] focus:outline-none"
+          className="max-h-32 min-h-[24px] flex-1 resize-none bg-transparent py-1.5 text-sm text-[#14110f] placeholder:text-[#6e5d53] focus:outline-none"
         />
 
         <button
@@ -180,8 +180,8 @@ export function WorkspacePillInputBar({
           title={listening ? "Stop recording" : "Voice dictation (Web Speech API)"}
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors ${
             listening
-              ? "border-[#2B5B84] bg-[#EFF4F8] text-[#2B5B84] animate-pulse"
-              : "border-[#E5E4E0] bg-[#FFFFFF] text-[#57534E] hover:bg-[#F9F8F6] hover:text-[#18181B]"
+              ? "border-[#2c1e16] bg-[#f2ede4] text-[#2c1e16] animate-pulse"
+              : "border-[#dfd7ca] bg-[#ffffff] text-[#6e5d53] hover:bg-[#faf8f5] hover:text-[#14110f]"
           }`}
         >
           {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -192,7 +192,7 @@ export function WorkspacePillInputBar({
           onClick={() => void submitText()}
           disabled={disabled || submitting || !value.trim()}
           aria-label="Send"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#2B5B84] text-[#FFFFFF] transition-colors hover:bg-[#22496A] disabled:opacity-45"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#2c1e16] text-[#ffffff] transition-colors hover:bg-[#261811] disabled:opacity-45"
         >
           <ArrowUp className="h-4 w-4" />
         </button>

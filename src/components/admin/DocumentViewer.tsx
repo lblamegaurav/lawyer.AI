@@ -120,8 +120,8 @@ export function DocumentViewer({ profileId }: { profileId: string }) {
   const secs = secondsLeft % 60;
 
   return (
-    <div className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E4E0] bg-[#F9F8F6] px-4 py-2.5">
+    <div className="rounded-lg border border-[#dfd7ca] bg-[#ffffff]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#dfd7ca] bg-[#faf8f5] px-4 py-2.5">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -130,10 +130,10 @@ export function DocumentViewer({ profileId }: { profileId: string }) {
               setZoom(1);
               setRotation(0);
             }}
-            className={`rounded-[4px] border px-2.5 py-1 text-xs font-medium ${
+            className={`rounded-lg border px-2.5 py-1 text-xs font-medium ${
               activeDoc?.documentType === "bar_certificate"
-                ? "border-[#2B5B84] bg-[#EFF4F8] text-[#2B5B84]"
-                : "border-[#E5E4E0] bg-[#FFFFFF] text-[#57534E]"
+                ? "border-[#2c1e16] bg-[#f2ede4] text-[#2c1e16]"
+                : "border-[#dfd7ca] bg-[#ffffff] text-[#6e5d53]"
             }`}
           >
             01 · Bar ID / COP
@@ -145,10 +145,10 @@ export function DocumentViewer({ profileId }: { profileId: string }) {
               setZoom(1);
               setRotation(0);
             }}
-            className={`rounded-[4px] border px-2.5 py-1 text-xs font-medium ${
+            className={`rounded-lg border px-2.5 py-1 text-xs font-medium ${
               activeDoc?.documentType === "govt_id"
-                ? "border-[#2B5B84] bg-[#EFF4F8] text-[#2B5B84]"
-                : "border-[#E5E4E0] bg-[#FFFFFF] text-[#57534E]"
+                ? "border-[#2c1e16] bg-[#f2ede4] text-[#2c1e16]"
+                : "border-[#dfd7ca] bg-[#ffffff] text-[#6e5d53]"
             }`}
           >
             02 · Govt Photo ID
@@ -156,7 +156,7 @@ export function DocumentViewer({ profileId }: { profileId: string }) {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#57534E]">
+          <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#6e5d53]">
             {secondsLeft > 0
               ? `SIGNED URL · ${mins}m ${String(secs).padStart(2, "0")}s`
               : "SIGNED URL EXPIRED"}
@@ -165,7 +165,7 @@ export function DocumentViewer({ profileId }: { profileId: string }) {
             type="button"
             onClick={refreshSignedDocuments}
             title="Refresh 5-minute signed URLs"
-            className="inline-flex items-center gap-1 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-2 py-1 text-[11px] font-medium text-[#18181B] hover:bg-[#F9F8F6]"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-2 py-1 text-[11px] font-medium text-[#14110f] hover:bg-[#faf8f5]"
           >
             <RefreshCw className="h-3 w-3" />
             Refresh
@@ -175,13 +175,13 @@ export function DocumentViewer({ profileId }: { profileId: string }) {
 
       {/* Viewer Toolbar */}
       {activeDoc && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E4E0] px-4 py-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#dfd7ca] px-4 py-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
-            <FileText className="h-3.5 w-3.5 shrink-0 text-[#57534E]" />
-            <span className="truncate font-medium text-[#18181B]">
+            <FileText className="h-3.5 w-3.5 shrink-0 text-[#6e5d53]" />
+            <span className="truncate font-medium text-[#14110f]">
               {activeDoc.originalFilename}
             </span>
-            <span className="font-mono text-[10px] text-[#57534E]">
+            <span className="font-mono text-[10px] text-[#6e5d53]">
               ({activeDoc.mimeType})
             </span>
           </div>
@@ -192,18 +192,18 @@ export function DocumentViewer({ profileId }: { profileId: string }) {
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
-                  className="rounded-[4px] border border-[#E5E4E0] p-1 text-[#57534E] hover:bg-[#F9F8F6]"
+                  className="rounded-lg border border-[#dfd7ca] p-1 text-[#6e5d53] hover:bg-[#faf8f5]"
                   title="Zoom out"
                 >
                   <ZoomOut className="h-3.5 w-3.5" />
                 </button>
-                <span className="w-11 text-center font-mono text-[10px] text-[#18181B]">
+                <span className="w-11 text-center font-mono text-[10px] text-[#14110f]">
                   {Math.round(zoom * 100)}%
                 </span>
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.min(2.5, Number((z + 0.25).toFixed(2))))}
-                  className="rounded-[4px] border border-[#E5E4E0] p-1 text-[#57534E] hover:bg-[#F9F8F6]"
+                  className="rounded-lg border border-[#dfd7ca] p-1 text-[#6e5d53] hover:bg-[#faf8f5]"
                   title="Zoom in"
                 >
                   <ZoomIn className="h-3.5 w-3.5" />
@@ -211,7 +211,7 @@ export function DocumentViewer({ profileId }: { profileId: string }) {
                 <button
                   type="button"
                   onClick={() => setRotation((r) => (r + 90) % 360)}
-                  className="rounded-[4px] border border-[#E5E4E0] p-1 text-[#57534E] hover:bg-[#F9F8F6]"
+                  className="rounded-lg border border-[#dfd7ca] p-1 text-[#6e5d53] hover:bg-[#faf8f5]"
                   title="Rotate 90 degrees"
                 >
                   <RotateCw className="h-3.5 w-3.5" />
@@ -223,7 +223,7 @@ export function DocumentViewer({ profileId }: { profileId: string }) {
               href={activeDoc.signedUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-[4px] border border-[#E5E4E0] px-2 py-1 text-[11px] font-medium text-[#2B5B84] hover:bg-[#EFF4F8]"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#dfd7ca] px-2 py-1 text-[11px] font-medium text-[#2c1e16] hover:bg-[#f2ede4]"
             >
               Open
               <ExternalLink className="h-3 w-3" />
@@ -233,17 +233,17 @@ export function DocumentViewer({ profileId }: { profileId: string }) {
       )}
 
       {/* Viewport */}
-      <div className="relative h-[360px] overflow-auto bg-[#F9F8F6] p-4">
+      <div className="relative h-[360px] overflow-auto bg-[#faf8f5] p-4">
         {loading ? (
           <div className="flex h-full items-center justify-center">
             <MicroLabel>MINTING 5-MINUTE SIGNED URLS...</MicroLabel>
           </div>
         ) : error ? (
-          <div className="flex h-full items-center justify-center p-4 text-center text-xs text-[#8C3B32]">
+          <div className="flex h-full items-center justify-center p-4 text-center text-xs text-[#991b1b]">
             {error}
           </div>
         ) : !activeDoc ? (
-          <div className="flex h-full items-center justify-center text-xs text-[#57534E]">
+          <div className="flex h-full items-center justify-center text-xs text-[#6e5d53]">
             No document file found for this entry.
           </div>
         ) : secondsLeft === 0 ? (
@@ -252,7 +252,7 @@ export function DocumentViewer({ profileId }: { profileId: string }) {
             <button
               type="button"
               onClick={refreshSignedDocuments}
-              className="rounded-[4px] bg-[#2B5B84] px-3 py-1.5 text-xs font-medium text-[#FFFFFF]"
+              className="rounded-lg bg-[#2c1e16] px-3 py-1.5 text-xs font-medium text-[#ffffff]"
             >
               Generate Fresh Signed URLs
             </button>
@@ -261,7 +261,7 @@ export function DocumentViewer({ profileId }: { profileId: string }) {
           <iframe
             src={activeDoc.signedUrl}
             title={activeDoc.originalFilename}
-            className="h-full w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF]"
+            className="h-full w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff]"
           />
         ) : (
           <div className="flex min-h-full items-center justify-center">
@@ -273,14 +273,14 @@ export function DocumentViewer({ profileId }: { profileId: string }) {
                 transform: `scale(${zoom}) rotate(${rotation}deg)`,
                 transformOrigin: "center center",
               }}
-              className="max-h-[320px] max-w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] object-contain transition-transform duration-150"
+              className="max-h-[320px] max-w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] object-contain transition-transform duration-150"
             />
           </div>
         )}
       </div>
 
       {activeDoc && (
-        <div className="border-t border-[#E5E4E0] bg-[#FFFFFF] px-4 py-2 font-mono text-[10px] text-[#57534E]">
+        <div className="border-t border-[#dfd7ca] bg-[#ffffff] px-4 py-2 font-mono text-[10px] text-[#6e5d53]">
           SHA-256: {activeDoc.sha256Checksum}
         </div>
       )}

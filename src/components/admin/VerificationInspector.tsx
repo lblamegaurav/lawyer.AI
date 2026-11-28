@@ -155,23 +155,23 @@ export function VerificationInspector({
   }
 
   return (
-    <aside className="rounded-[6px] border border-[#E5E4E0] bg-[#FFFFFF] flex flex-col">
+    <aside className="rounded-xl border border-[#dfd7ca] bg-[#ffffff] flex flex-col">
       {/* Drawer Header */}
-      <div className="flex items-start justify-between gap-4 border-b border-[#E5E4E0] bg-[#F9F8F6] px-5 py-4">
+      <div className="flex items-start justify-between gap-4 border-b border-[#dfd7ca] bg-[#faf8f5] px-5 py-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <MicroLabel>VERIFICATION INSPECTOR</MicroLabel>
             {lawyer.resubmission_count > 0 && (
-              <span className="rounded-[4px] border border-[#2B5B84]/30 bg-[#EFF4F8] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-[#2B5B84]">
+              <span className="rounded-lg border border-[#2c1e16]/30 bg-[#f2ede4] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-[#2c1e16]">
                 RESUBMISSION #{lawyer.resubmission_count}
               </span>
             )}
           </div>
-          <h2 className="mt-1 truncate text-lg font-semibold text-[#18181B]">
+          <h2 className="mt-1 truncate text-lg font-semibold text-[#14110f]">
             {lawyer.users.full_name}
           </h2>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs font-medium text-[#18181B]">
+            <span className="font-mono text-xs font-medium text-[#14110f]">
               {lawyer.bar_enrollment_number}
             </span>
             <StatusBadge status={lawyer.verification_status} />
@@ -181,7 +181,7 @@ export function VerificationInspector({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] p-1.5 text-[#57534E] hover:bg-[#F9F8F6]"
+          className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] p-1.5 text-[#6e5d53] hover:bg-[#faf8f5]"
           aria-label="Close inspector"
         >
           <X className="h-4 w-4" />
@@ -191,28 +191,28 @@ export function VerificationInspector({
       {/* Body */}
       <div className="p-5 space-y-5 overflow-y-auto">
         {/* Submitted Registration Metadata */}
-        <div className="grid grid-cols-1 gap-3 rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] p-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 rounded-lg border border-[#dfd7ca] bg-[#faf8f5] p-4 sm:grid-cols-2">
           <div>
             <MicroLabel>EMAIL ADDRESS</MicroLabel>
-            <div className="mt-0.5 font-mono text-xs text-[#18181B]">
+            <div className="mt-0.5 font-mono text-xs text-[#14110f]">
               {lawyer.users.email}
             </div>
           </div>
           <div>
             <MicroLabel>MOBILE NUMBER</MicroLabel>
-            <div className="mt-0.5 font-mono text-xs text-[#18181B]">
+            <div className="mt-0.5 font-mono text-xs text-[#14110f]">
               {lawyer.users.mobile_number}
             </div>
           </div>
           <div>
             <MicroLabel>STATE BAR COUNCIL</MicroLabel>
-            <div className="mt-0.5 text-xs font-medium text-[#18181B]">
+            <div className="mt-0.5 text-xs font-medium text-[#14110f]">
               {lawyer.state_bar_council}
             </div>
           </div>
           <div>
             <MicroLabel>AIBE / COP & ENROLLMENT YEAR</MicroLabel>
-            <div className="mt-0.5 font-mono text-xs text-[#18181B]">
+            <div className="mt-0.5 font-mono text-xs text-[#14110f]">
               {lawyer.cop_number} · {lawyer.year_of_enrollment}
             </div>
           </div>
@@ -220,22 +220,22 @@ export function VerificationInspector({
 
         {/* Prior Rejection / Audit History */}
         {lawyer.auditLogs.length > 0 && (
-          <div className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] p-3.5 space-y-2">
+          <div className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] p-3.5 space-y-2">
             <MicroLabel>PRIOR AUDIT TRAIL</MicroLabel>
             <div className="space-y-2 max-h-32 overflow-y-auto">
               {lawyer.auditLogs.map((log) => (
                 <div
                   key={log.id}
-                  className="border-l-2 border-[#E5E4E0] pl-3 text-xs text-[#57534E]"
+                  className="border-l-2 border-[#dfd7ca] pl-3 text-xs text-[#6e5d53]"
                 >
-                  <div className="font-mono text-[10px] uppercase text-[#18181B]">
+                  <div className="font-mono text-[10px] uppercase text-[#14110f]">
                     {log.action} ·{" "}
                     {new Date(log.created_at).toLocaleString("en-IN", {
                       dateStyle: "medium",
                       timeStyle: "short",
                     })}
                   </div>
-                  {log.reason && <div className="mt-0.5 text-[#18181B]">{log.reason}</div>}
+                  {log.reason && <div className="mt-0.5 text-[#14110f]">{log.reason}</div>}
                 </div>
               ))}
             </div>
@@ -248,42 +248,42 @@ export function VerificationInspector({
         {/* Mandatory Admin Checklist + Actions */}
         {(lawyer.verification_status === "pending" ||
           lawyer.verification_status === "rejected") && (
-          <div className="rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] p-4 space-y-4">
+          <div className="rounded-lg border border-[#dfd7ca] bg-[#faf8f5] p-4 space-y-4">
             <MicroLabel>MANDATORY VERIFICATION CHECKLIST</MicroLabel>
 
             <div className="space-y-2.5 text-xs">
-              <label className="flex cursor-pointer items-center gap-2.5 text-[#18181B]">
+              <label className="flex cursor-pointer items-center gap-2.5 text-[#14110f]">
                 <input
                   type="checkbox"
                   checked={checkName}
                   onChange={(e) => setCheckName(e.target.checked)}
-                  className="h-4 w-4 rounded-[2px] accent-[#2B5B84]"
+                  className="h-4 w-4 rounded-[2px] accent-[#2c1e16]"
                 />
                 <span>Full Name matches Govt ID &amp; Bar Certificate</span>
               </label>
-              <label className="flex cursor-pointer items-center gap-2.5 text-[#18181B]">
+              <label className="flex cursor-pointer items-center gap-2.5 text-[#14110f]">
                 <input
                   type="checkbox"
                   checked={checkBar}
                   onChange={(e) => setCheckBar(e.target.checked)}
-                  className="h-4 w-4 rounded-[2px] accent-[#2B5B84]"
+                  className="h-4 w-4 rounded-[2px] accent-[#2c1e16]"
                 />
                 <span>Bar Enrollment Number &amp; State Bar Council verified</span>
               </label>
-              <label className="flex cursor-pointer items-center gap-2.5 text-[#18181B]">
+              <label className="flex cursor-pointer items-center gap-2.5 text-[#14110f]">
                 <input
                   type="checkbox"
                   checked={checkPhoto}
                   onChange={(e) => setCheckPhoto(e.target.checked)}
-                  className="h-4 w-4 rounded-[2px] accent-[#2B5B84]"
+                  className="h-4 w-4 rounded-[2px] accent-[#2c1e16]"
                 />
                 <span>Photo on ID matches applicant</span>
               </label>
             </div>
 
             {mode === "reject" ? (
-              <div className="space-y-3 border-t border-[#E5E4E0] pt-3">
-                <MicroLabel className="text-[#8C3B32]">
+              <div className="space-y-3 border-t border-[#dfd7ca] pt-3">
+                <MicroLabel className="text-[#991b1b]">
                   SELECT OR ENTER REJECTION REASON
                 </MicroLabel>
                 <div className="flex flex-wrap gap-1.5">
@@ -292,10 +292,10 @@ export function VerificationInspector({
                       key={preset}
                       type="button"
                       onClick={() => setReason(preset)}
-                      className={`rounded-[4px] border px-2 py-1 text-[11px] text-left ${
+                      className={`rounded-lg border px-2 py-1 text-[11px] text-left ${
                         reason === preset
-                          ? "border-[#8C3B32] bg-[#F9F1F0] text-[#8C3B32]"
-                          : "border-[#E5E4E0] bg-[#FFFFFF] text-[#57534E]"
+                          ? "border-[#991b1b] bg-[#fef2f2] text-[#991b1b]"
+                          : "border-[#dfd7ca] bg-[#ffffff] text-[#6e5d53]"
                       }`}
                     >
                       {preset}
@@ -307,14 +307,14 @@ export function VerificationInspector({
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="Enter exact rejection reason shown to applicant..."
-                  className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] p-2.5 text-xs text-[#18181B]"
+                  className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] p-2.5 text-xs text-[#14110f]"
                 />
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={handleReject}
-                    className="rounded-[4px] bg-[#8C3B32] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] disabled:opacity-50"
+                    className="rounded-lg bg-[#991b1b] px-3.5 py-2 text-xs font-medium text-[#ffffff] disabled:opacity-50"
                   >
                     {submitting ? "Rejecting..." : "Confirm Rejection & Notify"}
                   </button>
@@ -324,19 +324,19 @@ export function VerificationInspector({
                       setMode("inspect");
                       setError(null);
                     }}
-                    className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-2 text-xs text-[#57534E]"
+                    className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-2 text-xs text-[#6e5d53]"
                   >
                     Cancel
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="flex flex-wrap items-center gap-3 border-t border-[#E5E4E0] pt-3">
+              <div className="flex flex-wrap items-center gap-3 border-t border-[#dfd7ca] pt-3">
                 <button
                   type="button"
                   disabled={!allChecked || submitting}
                   onClick={handleApprove}
-                  className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#2B5B84] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#22496A] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#2c1e16] px-4 py-2 text-xs font-medium text-[#ffffff] transition-colors hover:bg-[#261811] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Check className="h-3.5 w-3.5" />
                   {submitting ? "Approving..." : "Approve Lawyer"}
@@ -349,7 +349,7 @@ export function VerificationInspector({
                     setReason("");
                     setError(null);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#8C3B32] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#8C3B32] hover:bg-[#F9F1F0]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#991b1b] bg-[#ffffff] px-4 py-2 text-xs font-medium text-[#991b1b] hover:bg-[#fef2f2]"
                 >
                   <AlertTriangle className="h-3.5 w-3.5" />
                   Reject Application
@@ -361,10 +361,10 @@ export function VerificationInspector({
 
         {/* Active Lawyer Revoke / Suspend Action */}
         {lawyer.verification_status === "active" && (
-          <div className="rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] p-4 space-y-3">
+          <div className="rounded-lg border border-[#dfd7ca] bg-[#faf8f5] p-4 space-y-3">
             {mode === "suspend" ? (
               <>
-                <MicroLabel className="text-[#8C3B32]">
+                <MicroLabel className="text-[#991b1b]">
                   REVOKE / SUSPEND VERIFIED COUNSEL ACCESS
                 </MicroLabel>
                 <textarea
@@ -372,21 +372,21 @@ export function VerificationInspector({
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="Required compliance / disciplinary reason for suspension..."
-                  className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] p-2.5 text-xs text-[#18181B]"
+                  className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] p-2.5 text-xs text-[#14110f]"
                 />
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={() => handleSuspendOrReinstate("suspend")}
-                    className="rounded-[4px] bg-[#8C3B32] px-3.5 py-2 text-xs font-medium text-[#FFFFFF]"
+                    className="rounded-lg bg-[#991b1b] px-3.5 py-2 text-xs font-medium text-[#ffffff]"
                   >
                     {submitting ? "Suspending..." : "Confirm Suspension"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setMode("inspect")}
-                    className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-2 text-xs text-[#57534E]"
+                    className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-2 text-xs text-[#6e5d53]"
                   >
                     Cancel
                   </button>
@@ -396,7 +396,7 @@ export function VerificationInspector({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <MicroLabel>COMPLIANCE ENFORCEMENT</MicroLabel>
-                  <p className="mt-0.5 text-xs text-[#57534E]">
+                  <p className="mt-0.5 text-xs text-[#6e5d53]">
                     Revoke active dashboard privileges with mandatory audit trail.
                   </p>
                 </div>
@@ -407,7 +407,7 @@ export function VerificationInspector({
                     setReason("");
                     setError(null);
                   }}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-[4px] border border-[#8C3B32] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#8C3B32] hover:bg-[#F9F1F0]"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#991b1b] bg-[#ffffff] px-3 py-1.5 text-xs font-medium text-[#991b1b] hover:bg-[#fef2f2]"
                 >
                   <ShieldBan className="h-3.5 w-3.5" />
                   Revoke / Suspend
@@ -419,10 +419,10 @@ export function VerificationInspector({
 
         {/* Suspended Lawyer Reinstate Action */}
         {lawyer.verification_status === "suspended" && (
-          <div className="rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] p-4 space-y-3">
+          <div className="rounded-lg border border-[#dfd7ca] bg-[#faf8f5] p-4 space-y-3">
             {mode === "reinstate" ? (
               <>
-                <MicroLabel className="text-[#2D5A3C]">
+                <MicroLabel className="text-[#166534]">
                   REINSTATE VERIFIED COUNSEL ACCESS
                 </MicroLabel>
                 <textarea
@@ -430,21 +430,21 @@ export function VerificationInspector({
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="Enter compliance clearance reason for reinstatement..."
-                  className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] p-2.5 text-xs text-[#18181B]"
+                  className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] p-2.5 text-xs text-[#14110f]"
                 />
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={() => handleSuspendOrReinstate("reinstate")}
-                    className="rounded-[4px] bg-[#2B5B84] px-3.5 py-2 text-xs font-medium text-[#FFFFFF]"
+                    className="rounded-lg bg-[#2c1e16] px-3.5 py-2 text-xs font-medium text-[#ffffff]"
                   >
                     {submitting ? "Reinstating..." : "Confirm Reinstatement"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setMode("inspect")}
-                    className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-2 text-xs text-[#57534E]"
+                    className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-2 text-xs text-[#6e5d53]"
                   >
                     Cancel
                   </button>
@@ -452,7 +452,7 @@ export function VerificationInspector({
               </>
             ) : (
               <div className="flex items-center justify-between gap-3">
-                <div className="text-xs text-[#18181B]">
+                <div className="text-xs text-[#14110f]">
                   <MicroLabel>SUSPENSION REASON</MicroLabel>
                   <p className="mt-1">{lawyer.suspension_reason}</p>
                 </div>
@@ -463,7 +463,7 @@ export function VerificationInspector({
                     setReason("");
                     setError(null);
                   }}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-[4px] bg-[#2B5B84] px-3 py-1.5 text-xs font-medium text-[#FFFFFF]"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#2c1e16] px-3 py-1.5 text-xs font-medium text-[#ffffff]"
                 >
                   <ShieldCheck className="h-3.5 w-3.5" />
                   Reinstate
@@ -474,7 +474,7 @@ export function VerificationInspector({
         )}
 
         {error && (
-          <div className="rounded-[4px] border border-[#EAD5D2] bg-[#F9F1F0] px-3.5 py-2.5 text-xs text-[#8C3B32]">
+          <div className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-xs text-[#991b1b]">
             {error}
           </div>
         )}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, LogOut, Scale } from "lucide-react";
+import { CheckCircle2, LogOut } from "lucide-react";
 import type {
   CaseShowcaseRecord,
   LawyerContext,
@@ -51,61 +51,61 @@ export function VerifiedDashboardClient({
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F9F8F6]">
-      {/* Minimalist Verified Top Navigation Bar */}
-      <header className="border-b border-[#E5E4E0] bg-[#FFFFFF]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] text-[#2B5B84]">
-              <Scale className="h-4 w-4" strokeWidth={1.75} />
-            </div>
-            <span className="text-sm font-semibold tracking-tight text-[#18181B]">
-              LexVerify
-            </span>
-            <span className="inline-flex items-center rounded-[4px] border border-[#D7E3DB] bg-[#F0F5F1] px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[#2D5A3C]">
-              VERIFIED ADVOCATE
-            </span>
+    <div className="min-h-screen flex flex-col bg-offwhite">
+      {/* Top Navigation Bar */}
+      <header className="h-16 border-b border-border-warm bg-surface-white px-6 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-md bg-ink-brown text-offwhite flex items-center justify-center font-serif font-bold text-lg tracking-tight">
+            L
           </div>
+          <span className="text-lg font-semibold tracking-tight text-ink-black">
+            LexVerify
+          </span>
+          <span className="text-border-warm hidden sm:inline">/</span>
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+            Verified Advocate
+          </span>
+        </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={handleSignOut}
-              disabled={signingOut}
-              title="Sign Out"
-              className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#57534E] transition-colors hover:bg-[#F9F8F6] hover:text-[#18181B] disabled:opacity-50"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">
-                {signingOut ? "Signing out..." : "Sign Out"}
-              </span>
-            </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            title="Logout"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border-warm bg-surface-white px-3 py-1.5 text-xs font-medium text-ink-brown transition-colors hover:bg-beige disabled:opacity-50"
+          >
+            <LogOut className="h-3.5 w-3.5 text-ink-muted" />
+            <span className="hidden sm:inline">
+              {signingOut ? "Signing out..." : "Logout"}
+            </span>
+          </button>
 
-            {/* Google-style Circular Profile Avatar Button */}
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              aria-label="Open Verified Profile Editor"
-              title={`${context.user.full_name} · ${context.profile.bar_enrollment_number}`}
-              className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[#E5E4E0] bg-[#EFF4F8] text-xs font-semibold text-[#2B5B84] transition-colors hover:border-[#2B5B84]"
-            >
-              {avatarUrl && !avatarLoadError ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={avatarUrl}
-                  alt={context.user.full_name}
-                  onError={() => setAvatarLoadError(true)}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span>{getLawyerInitials(context.user.full_name)}</span>
-              )}
-            </button>
-          </div>
+          {/* Circular Profile Avatar Button */}
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            aria-label="Open Profile Editor"
+            title={`${context.user.full_name} · ${context.profile.bar_enrollment_number}`}
+            className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-border-warm bg-beige text-xs font-semibold text-ink-brown transition-colors hover:border-ink-brown"
+          >
+            {avatarUrl && !avatarLoadError ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={avatarUrl}
+                alt={context.user.full_name}
+                onError={() => setAvatarLoadError(true)}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span>{getLawyerInitials(context.user.full_name)}</span>
+            )}
+          </button>
         </div>
       </header>
 
-      {/* Main NotebookLM-Style Case Ledger Canvas */}
+      {/* Main Case Ledger Canvas */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
         <CaseLedger initialCases={initialCases} />
       </main>
@@ -132,7 +132,7 @@ export function VerifiedDashboardClient({
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-[4px] border border-[#D7E3DB] bg-[#F0F5F1] px-4 py-2.5 text-xs font-medium text-[#2D5A3C]"
+          className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800 shadow-sm"
         >
           <CheckCircle2 className="h-4 w-4" />
           <span>{toast}</span>

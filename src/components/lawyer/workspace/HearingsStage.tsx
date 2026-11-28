@@ -53,15 +53,15 @@ export function HearingsStage({
     <div className="h-full overflow-y-auto px-5 py-5 space-y-5">
       <div className="flex items-center justify-between">
         <div>
-          <MicroLabel>COURT CAUSE LIST &amp; HEARING CALENDAR</MicroLabel>
-          <p className="mt-1 text-xs text-[#57534E]">
-            Upcoming and past hearing dates, bench details, case stage, and action items.
+          <MicroLabel>HEARINGS &amp; COURT DATES</MicroLabel>
+          <p className="mt-1 text-xs text-[#6e5d53]">
+            Hearing schedule, bench details, and next-date tasks.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setShowAdd(!showAdd)}
-          className="inline-flex items-center gap-1 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#18181B] hover:border-[#2B5B84] hover:text-[#2B5B84]"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs font-medium text-[#14110f] hover:border-[#2c1e16] hover:text-[#2c1e16]"
         >
           <Plus className="h-3.5 w-3.5" />
           Add Hearing Date
@@ -71,7 +71,7 @@ export function HearingsStage({
       {showAdd && (
         <form
           onSubmit={handleSubmit}
-          className="rounded-[6px] border border-[#E5E4E0] bg-[#FFFFFF] p-4 space-y-3"
+          className="rounded-xl border border-[#dfd7ca] bg-[#ffffff] p-4 space-y-3"
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <input
@@ -79,7 +79,7 @@ export function HearingsStage({
               required
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 font-mono text-xs text-[#18181B]"
+              className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 font-mono text-xs text-[#14110f]"
             />
             <input
               type="text"
@@ -87,7 +87,7 @@ export function HearingsStage({
               value={time}
               onChange={(e) => setTime(e.target.value)}
               placeholder="10:30 AM"
-              className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 font-mono text-xs text-[#18181B]"
+              className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 font-mono text-xs text-[#14110f]"
             />
             <input
               type="text"
@@ -95,7 +95,7 @@ export function HearingsStage({
               value={courtRoom}
               onChange={(e) => setCourtRoom(e.target.value)}
               placeholder="Court Room No. (e.g. Court No. 24)"
-              className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#18181B]"
+              className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs text-[#14110f]"
             />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -105,7 +105,7 @@ export function HearingsStage({
               value={bench}
               onChange={(e) => setBench(e.target.value)}
               placeholder="Bench / Presiding Judge"
-              className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#18181B]"
+              className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs text-[#14110f]"
             />
             <input
               type="text"
@@ -113,7 +113,7 @@ export function HearingsStage({
               value={stage}
               onChange={(e) => setStage(e.target.value)}
               placeholder="Stage of Case (e.g. Arguments on Stay)"
-              className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#18181B]"
+              className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs text-[#14110f]"
             />
           </div>
           <input
@@ -121,20 +121,20 @@ export function HearingsStage({
             value={actionItem}
             onChange={(e) => setActionItem(e.target.value)}
             placeholder="Next-date preparation / compliance item..."
-            className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#18181B]"
+            className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs text-[#14110f]"
           />
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowAdd(false)}
-              className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#57534E]"
+              className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs text-[#6e5d53]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-[4px] bg-[#2B5B84] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF]"
+              className="rounded-lg bg-[#2c1e16] px-3.5 py-1.5 text-xs font-medium text-[#ffffff]"
             >
               {saving ? "Adding..." : "Save Hearing"}
             </button>
@@ -146,24 +146,24 @@ export function HearingsStage({
         {hearings.map((h) => (
           <article
             key={h.id}
-            className="rounded-[6px] border border-[#E5E4E0] bg-[#FFFFFF] p-4 space-y-3"
+            className="rounded-xl border border-[#dfd7ca] bg-[#ffffff] p-4 space-y-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <CalendarClock className="h-4 w-4 text-[#2B5B84]" />
-                <span className="font-mono text-xs font-semibold tabular-nums text-[#18181B]">
+                <CalendarClock className="h-4 w-4 text-[#2c1e16]" />
+                <span className="font-mono text-xs font-semibold tabular-nums text-[#14110f]">
                   {formatTabularDate(h.date)} · {h.time}
                 </span>
-                <span className="font-mono text-[11px] text-[#57534E]">
+                <span className="font-mono text-[11px] text-[#6e5d53]">
                   {h.courtRoom}
                 </span>
               </div>
 
               <span
-                className={`rounded-[4px] border px-2 py-0.5 font-mono text-[10px] uppercase ${
+                className={`rounded-lg border px-2 py-0.5 font-mono text-[10px] uppercase ${
                   h.status === "Upcoming"
-                    ? "border-[#E8DEC8] bg-[#F8F4EC] text-[#7C5824]"
-                    : "border-[#D7E3DB] bg-[#F0F5F1] text-[#2D5A3C]"
+                    ? "border-[#dfd7ca] bg-[#f2ede4] text-[#2c1e16]"
+                    : "border-[#a7f3d0] bg-[#ecfdf5] text-[#166534]"
                 }`}
               >
                 {h.status}
@@ -171,22 +171,22 @@ export function HearingsStage({
             </div>
 
             <div>
-              <div className="text-sm font-semibold text-[#18181B]">{h.stage}</div>
-              <div className="text-xs text-[#57534E]">{h.bench}</div>
+              <div className="text-sm font-semibold text-[#14110f]">{h.stage}</div>
+              <div className="text-xs text-[#6e5d53]">{h.bench}</div>
             </div>
 
             {h.actionItem && (
               <button
                 type="button"
                 onClick={() => void onToggleActionDone(h.id, !h.actionDone)}
-                className="flex w-full items-start gap-2 rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] px-3 py-2 text-left text-xs text-[#18181B] hover:border-[#2B5B84]"
+                className="flex w-full items-start gap-2 rounded-lg border border-[#dfd7ca] bg-[#faf8f5] px-3 py-2 text-left text-xs text-[#14110f] hover:border-[#2c1e16]"
               >
                 {h.actionDone ? (
-                  <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-[#2D5A3C]" />
+                  <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-[#166534]" />
                 ) : (
-                  <Square className="mt-0.5 h-4 w-4 shrink-0 text-[#57534E]" />
+                  <Square className="mt-0.5 h-4 w-4 shrink-0 text-[#6e5d53]" />
                 )}
-                <span className={h.actionDone ? "line-through text-[#57534E]" : ""}>
+                <span className={h.actionDone ? "line-through text-[#6e5d53]" : ""}>
                   {h.actionItem}
                 </span>
               </button>

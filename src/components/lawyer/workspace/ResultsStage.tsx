@@ -54,15 +54,15 @@ export function ResultsStage({
     <div className="h-full overflow-y-auto px-5 py-5 space-y-5">
       <div className="flex items-center justify-between">
         <div>
-          <MicroLabel>COURT ORDERS, INTERIM RULINGS &amp; OUTCOMES</MicroLabel>
-          <p className="mt-1 text-xs text-[#57534E]">
-            Certified transcripts, bail/stay outcomes, and downloadable order copies.
+          <MicroLabel>COURT ORDERS &amp; RULINGS</MicroLabel>
+          <p className="mt-1 text-xs text-[#6e5d53]">
+            Orders, bail/stay outcomes, and downloadable copies.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setShowAdd(!showAdd)}
-          className="inline-flex items-center gap-1 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#18181B] hover:border-[#2B5B84] hover:text-[#2B5B84]"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs font-medium text-[#14110f] hover:border-[#2c1e16] hover:text-[#2c1e16]"
         >
           <Plus className="h-3.5 w-3.5" />
           Record Court Order
@@ -72,7 +72,7 @@ export function ResultsStage({
       {showAdd && (
         <form
           onSubmit={handleAdd}
-          className="rounded-[6px] border border-[#E5E4E0] bg-[#FFFFFF] p-4 space-y-3"
+          className="rounded-xl border border-[#dfd7ca] bg-[#ffffff] p-4 space-y-3"
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <input
@@ -81,12 +81,12 @@ export function ResultsStage({
               value={orderTitle}
               onChange={(e) => setOrderTitle(e.target.value)}
               placeholder="Order Title (e.g. Ad-Interim Protection Order)"
-              className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#18181B]"
+              className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs text-[#14110f]"
             />
             <select
               value={outcome}
               onChange={(e) => setOutcome(e.target.value as CaseResultEntry["outcome"])}
-              className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#18181B]"
+              className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs text-[#14110f]"
             >
               <option value="Interim Stay">Interim Stay</option>
               <option value="Bail / Protection Granted">Bail / Protection Granted</option>
@@ -101,7 +101,7 @@ export function ResultsStage({
               value={courtName}
               onChange={(e) => setCourtName(e.target.value)}
               placeholder="Court / Tribunal Name"
-              className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#18181B]"
+              className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs text-[#14110f]"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -109,14 +109,14 @@ export function ResultsStage({
                 value={bench}
                 onChange={(e) => setBench(e.target.value)}
                 placeholder="Bench / Coram"
-                className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#18181B]"
+                className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs text-[#14110f]"
               />
               <input
                 type="date"
                 required
                 value={orderDate}
                 onChange={(e) => setOrderDate(e.target.value)}
-                className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 font-mono text-xs text-[#18181B]"
+                className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 font-mono text-xs text-[#14110f]"
               />
             </div>
           </div>
@@ -126,7 +126,7 @@ export function ResultsStage({
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
             placeholder="Concise ruling summary..."
-            className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#18181B]"
+            className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs text-[#14110f]"
           />
 
           <textarea
@@ -135,21 +135,21 @@ export function ResultsStage({
             value={operativeOrder}
             onChange={(e) => setOperativeOrder(e.target.value)}
             placeholder="Operative paragraph of court order..."
-            className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#18181B]"
+            className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs text-[#14110f]"
           />
 
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowAdd(false)}
-              className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#57534E]"
+              className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs text-[#6e5d53]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-[4px] bg-[#2B5B84] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF]"
+              className="rounded-lg bg-[#2c1e16] px-3.5 py-1.5 text-xs font-medium text-[#ffffff]"
             >
               {saving ? "Saving..." : "Save Order"}
             </button>
@@ -161,39 +161,39 @@ export function ResultsStage({
         {results.map((resItem) => (
           <article
             key={resItem.id}
-            className="rounded-[6px] border border-[#E5E4E0] bg-[#FFFFFF] p-5 space-y-3"
+            className="rounded-xl border border-[#dfd7ca] bg-[#ffffff] p-5 space-y-3"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-[4px] border border-[#D7E3DB] bg-[#F0F5F1] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-[#2D5A3C]">
+                  <span className="inline-flex items-center gap-1 rounded-lg border border-[#a7f3d0] bg-[#ecfdf5] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-[#166534]">
                     <Gavel className="h-3 w-3" />
                     {resItem.outcome}
                   </span>
-                  <span className="font-mono text-[11px] tabular-nums text-[#57534E]">
+                  <span className="font-mono text-[11px] tabular-nums text-[#6e5d53]">
                     {formatTabularDate(resItem.orderDate)}
                   </span>
                 </div>
-                <h3 className="mt-1.5 text-sm font-semibold text-[#18181B]">
+                <h3 className="mt-1.5 text-sm font-semibold text-[#14110f]">
                   {resItem.orderTitle}
                 </h3>
-                <p className="text-xs text-[#57534E]">
+                <p className="text-xs text-[#6e5d53]">
                   {resItem.courtName} · {resItem.bench}
                 </p>
               </div>
 
               <a
                 href={`/api/lawyer/cases/${caseId}/results/${resItem.id}/download`}
-                className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] px-3 py-1.5 text-xs font-medium text-[#2B5B84] hover:border-[#2B5B84] hover:bg-[#EFF4F8]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#dfd7ca] bg-[#faf8f5] px-3 py-1.5 text-xs font-medium text-[#2c1e16] hover:border-[#2c1e16] hover:bg-[#f2ede4]"
               >
                 <Download className="h-3.5 w-3.5" />
                 Download Order Copy
               </a>
             </div>
 
-            <p className="text-xs leading-relaxed text-[#57534E]">{resItem.summary}</p>
+            <p className="text-xs leading-relaxed text-[#6e5d53]">{resItem.summary}</p>
 
-            <div className="rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] p-3 text-xs leading-relaxed text-[#18181B]">
+            <div className="rounded-lg border border-[#dfd7ca] bg-[#faf8f5] p-3 text-xs leading-relaxed text-[#14110f]">
               {resItem.operativeOrder}
             </div>
           </article>

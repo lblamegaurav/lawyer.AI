@@ -3,38 +3,37 @@
 import { useState } from "react";
 import { LawyerLoginForm } from "@/components/auth/LawyerLoginForm";
 import { LawyerRegisterForm } from "@/components/auth/LawyerRegisterForm";
-import { MicroLabel } from "@/components/ui/MicroLabel";
 
 export function AuthPalette() {
   const [activeTab, setActiveTab] = useState<"login" | "register">("login");
 
   return (
     <div className="mx-auto w-full max-w-2xl">
-      <div className="mb-6 space-y-2">
-        <MicroLabel>GATE 01 · COUNSEL ONBOARDING & ACCESS</MicroLabel>
-        <h1 className="text-2xl font-semibold tracking-tight text-[#18181B]">
-          Verified Advocate Authentication
+      <div className="mb-6 space-y-1.5">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+          Counsel Access
+        </span>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink-black">
+          Lawyer Portal
         </h1>
-        <p className="text-sm leading-relaxed text-[#57534E]">
-          Access is restricted to Advocates enrolled with a recognized State Bar Council
-          of India and holding a valid Certificate of Practice.
+        <p className="text-sm text-ink-muted">
+          Sign in or submit your State Bar credentials for verification.
         </p>
       </div>
 
-      <div className="rounded-[6px] border border-[#E5E4E0] bg-[#FFFFFF]">
-        {/* Segmented Auth Tabs */}
-        <div className="grid grid-cols-2 border-b border-[#E5E4E0]">
+      <div className="rounded-xl border border-border-warm bg-surface-white shadow-sm overflow-hidden">
+        <div className="grid grid-cols-2 border-b border-border-warm">
           <button
             type="button"
             onClick={() => setActiveTab("login")}
             className={`px-5 py-3.5 text-left transition-colors ${
               activeTab === "login"
-                ? "border-b-2 border-[#2B5B84] bg-[#EFF4F8] text-[#18181B]"
-                : "bg-[#FFFFFF] text-[#57534E] hover:bg-[#F9F8F6]"
+                ? "border-b-2 border-ink-brown bg-beige text-ink-black"
+                : "bg-surface-white text-ink-muted hover:bg-offwhite"
             }`}
           >
-            <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#57534E]">
-              EXISTING COUNSEL
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+              Existing Account
             </div>
             <div className="mt-0.5 text-sm font-semibold">Sign In</div>
           </button>
@@ -42,16 +41,16 @@ export function AuthPalette() {
           <button
             type="button"
             onClick={() => setActiveTab("register")}
-            className={`border-l border-[#E5E4E0] px-5 py-3.5 text-left transition-colors ${
+            className={`border-l border-border-warm px-5 py-3.5 text-left transition-colors ${
               activeTab === "register"
-                ? "border-b-2 border-[#2B5B84] bg-[#EFF4F8] text-[#18181B]"
-                : "bg-[#FFFFFF] text-[#57534E] hover:bg-[#F9F8F6]"
+                ? "border-b-2 border-ink-brown bg-beige text-ink-black"
+                : "bg-surface-white text-ink-muted hover:bg-offwhite"
             }`}
           >
-            <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#57534E]">
-              NEW ENROLLMENT
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+              New Enrollment
             </div>
-            <div className="mt-0.5 text-sm font-semibold">Register & Verify</div>
+            <div className="mt-0.5 text-sm font-semibold">Register &amp; Verify</div>
           </button>
         </div>
 
@@ -59,13 +58,6 @@ export function AuthPalette() {
           {activeTab === "login" ? <LawyerLoginForm /> : <LawyerRegisterForm />}
         </div>
       </div>
-
-      <footer className="mt-6 flex flex-col items-start justify-between gap-2 border-t border-[#E5E4E0] pt-4 text-[11px] text-[#57534E] sm:flex-row sm:items-center">
-        <span className="font-mono uppercase tracking-[0.08em]">
-          BAR COUNCIL VERIFICATION STANDARD · PRIVATE DOCUMENT VAULT
-        </span>
-        <span>All submitted identity records are verified prior to chamber activation.</span>
-      </footer>
     </div>
   );
 }

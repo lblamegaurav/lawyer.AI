@@ -14,6 +14,7 @@ import type {
 import type {
   CaseDocumentRecord,
   CaseWorkspaceState,
+  ClientAiConversationRecord,
 } from "@/lib/cases/types";
 import { getOtpSigningSecret } from "@/lib/env";
 import { constantTimeEqual } from "@/lib/security/crypto";
@@ -86,13 +87,14 @@ export interface LocalRegistryDb {
   cases_showcase: CaseShowcaseRecord[];
   case_documents: CaseDocumentRecord[];
   case_workspaces: CaseWorkspaceState[];
+  client_ai_conversations: ClientAiConversationRecord[];
   admin_audit_logs: LocalAuditLogRow[];
   otp_verifications: LocalOtpRow[];
   admin_login_attempts: LocalAdminAttemptRow[];
 }
 
 function getDataRoot(): string {
-  return path.join(process.cwd(), ".local-data");
+  return process.env.LOCAL_DATA_DIR?.trim() || path.join(process.cwd(), ".local-data");
 }
 
 function getDbFilePath(): string {
@@ -111,6 +113,7 @@ const EMPTY_DB: LocalRegistryDb = {
   cases_showcase: [],
   case_documents: [],
   case_workspaces: [],
+  client_ai_conversations: [],
   admin_audit_logs: [],
   otp_verifications: [],
   admin_login_attempts: [],
@@ -138,6 +141,7 @@ export async function readLocalDb(): Promise<LocalRegistryDb> {
     cases_showcase: parsed.cases_showcase ?? [],
     case_documents: parsed.case_documents ?? [],
     case_workspaces: parsed.case_workspaces ?? [],
+    client_ai_conversations: parsed.client_ai_conversations ?? [],
     admin_audit_logs: parsed.admin_audit_logs ?? [],
     otp_verifications: parsed.otp_verifications ?? [],
     admin_login_attempts: parsed.admin_login_attempts ?? [],

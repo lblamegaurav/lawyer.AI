@@ -31,13 +31,13 @@ export default function UserLoginPage(props: {
   searchParams: Promise<{ error?: string }>;
 }) {
   return (
-    <div className="min-h-screen flex flex-col bg-[#F9F8F6]">
-      <PortalHeader />
+    <div className="min-h-screen flex flex-col bg-offwhite">
+      <PortalHeader portalLabel="Client Portal" />
       <main className="flex-1 px-6 py-10">
         <Suspense
           fallback={
-            <div className="mx-auto max-w-md rounded-[6px] border border-[#E5E4E0] bg-[#FFFFFF] p-8 font-mono text-xs uppercase tracking-[0.12em] text-[#57534E]">
-              LOADING USER SIGN IN...
+            <div className="mx-auto max-w-md rounded-xl border border-border-warm bg-surface-white p-8 text-xs font-medium text-ink-muted">
+              Loading sign in...
             </div>
           }
         >

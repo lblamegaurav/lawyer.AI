@@ -142,29 +142,29 @@ export function CaseWorkspaceClient({
   }
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row bg-[#F9F8F6]">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row bg-[#faf8f5]">
       {/* Mobile / Small Screen Panel Switcher */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#E5E4E0] bg-[#FFFFFF] px-4 py-2.5 lg:hidden">
+      <div className="flex items-center justify-between gap-2 border-b border-[#dfd7ca] bg-[#ffffff] px-4 py-2.5 lg:hidden">
         <button
           type="button"
           onClick={() => setLeftCollapsed((c) => !c)}
-          className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] px-2.5 py-1 text-xs font-medium text-[#18181B]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#dfd7ca] bg-[#faf8f5] px-2.5 py-1 text-xs font-medium text-[#14110f]"
         >
-          <PanelLeftOpen className="h-3.5 w-3.5 text-[#2B5B84]" />
+          <PanelLeftOpen className="h-3.5 w-3.5 text-[#2c1e16]" />
           Sources ({documents.length})
         </button>
 
-        <span className="font-mono text-[11px] font-medium text-[#2B5B84]">
+        <span className="font-mono text-[11px] font-medium text-[#2c1e16]">
           {initialCase.case_ref}
         </span>
 
         <button
           type="button"
           onClick={() => setRightCollapsed((c) => !c)}
-          className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] px-2.5 py-1 text-xs font-medium text-[#18181B]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#dfd7ca] bg-[#faf8f5] px-2.5 py-1 text-xs font-medium text-[#14110f]"
         >
           Studio
-          <PanelRightOpen className="h-3.5 w-3.5 text-[#2B5B84]" />
+          <PanelRightOpen className="h-3.5 w-3.5 text-[#2c1e16]" />
         </button>
       </div>
 
@@ -172,7 +172,7 @@ export function CaseWorkspaceClient({
       {!leftCollapsed && (
         <aside
           aria-label="Case Sources Sidebar"
-          className="w-full lg:w-[22%] lg:min-w-[260px] lg:h-full border-b lg:border-b-0 lg:border-r border-[#E5E4E0] shrink-0 overflow-hidden"
+          className="w-full lg:w-[22%] lg:min-w-[260px] lg:h-full border-b lg:border-b-0 lg:border-r border-[#dfd7ca] shrink-0 overflow-hidden"
         >
           <SourcesSidebar
             documents={documents}
@@ -186,9 +186,9 @@ export function CaseWorkspaceClient({
       )}
 
       {/* CENTER COLUMN (53% Base Width, Expands Cleanly if Sides Collapse) */}
-      <main className="flex-1 min-w-0 lg:h-full flex flex-col bg-[#F9F8F6] overflow-hidden">
+      <main className="flex-1 min-w-0 lg:h-full flex flex-col bg-[#faf8f5] overflow-hidden">
         {/* Top Context Header */}
-        <header className="border-b border-[#E5E4E0] bg-[#FFFFFF] px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        <header className="border-b border-[#dfd7ca] bg-[#ffffff] px-5 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             {leftCollapsed && (
               <button
@@ -196,7 +196,7 @@ export function CaseWorkspaceClient({
                 onClick={() => setLeftCollapsed(false)}
                 aria-label="Expand sources panel"
                 title="Show Sources Panel"
-                className="hidden lg:inline-flex items-center gap-1 rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] px-2 py-1 text-[11px] font-medium text-[#57534E] hover:bg-[#EFF4F8] hover:text-[#2B5B84]"
+                className="hidden lg:inline-flex items-center gap-1 rounded-lg border border-[#dfd7ca] bg-[#faf8f5] px-2 py-1 text-[11px] font-medium text-[#6e5d53] hover:bg-[#f2ede4] hover:text-[#2c1e16]"
               >
                 <PanelLeftOpen className="h-3.5 w-3.5" />
                 Sources
@@ -205,29 +205,29 @@ export function CaseWorkspaceClient({
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[#57534E]">
+                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[#6e5d53]">
                   {initialCase.case_ref}
                 </span>
                 <span
-                  className={`rounded-[4px] border px-2 py-0.5 font-mono text-[10px] font-medium uppercase ${statusMeta.className}`}
+                  className={`rounded-lg border px-2 py-0.5 font-mono text-[10px] font-medium uppercase ${statusMeta.className}`}
                 >
                   {statusMeta.label}
                 </span>
-                <span className="font-mono text-[11px] text-[#57534E]">
+                <span className="font-mono text-[11px] text-[#6e5d53]">
                   · {initialCase.client_name}
                 </span>
               </div>
-              <h1 className="mt-0.5 truncate text-sm font-semibold text-[#18181B]">
+              <h1 className="mt-0.5 truncate text-sm font-semibold text-[#14110f]">
                 {initialCase.title}
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="rounded-[4px] border border-[#2B5B84]/35 bg-[#EFF4F8] px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[#2B5B84]">
+            <span className="rounded-lg border border-[#2c1e16]/35 bg-[#f2ede4] px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[#2c1e16]">
               {activeToolLabel}
             </span>
-            <span className="rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.06em] text-[#57534E]">
+            <span className="rounded-lg border border-[#dfd7ca] bg-[#faf8f5] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.06em] text-[#6e5d53]">
               {selectedDocs.length} AI {selectedDocs.length === 1 ? "Source" : "Sources"}
             </span>
 
@@ -237,7 +237,7 @@ export function CaseWorkspaceClient({
                 onClick={() => setRightCollapsed(false)}
                 aria-label="Expand studio panel"
                 title="Show Studio Panel"
-                className="hidden lg:inline-flex items-center gap-1 rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] px-2 py-1 text-[11px] font-medium text-[#57534E] hover:bg-[#EFF4F8] hover:text-[#2B5B84]"
+                className="hidden lg:inline-flex items-center gap-1 rounded-lg border border-[#dfd7ca] bg-[#faf8f5] px-2 py-1 text-[11px] font-medium text-[#6e5d53] hover:bg-[#f2ede4] hover:text-[#2c1e16]"
               >
                 Studio
                 <PanelRightOpen className="h-3.5 w-3.5" />
@@ -361,7 +361,7 @@ export function CaseWorkspaceClient({
       {!rightCollapsed && (
         <aside
           aria-label="Studio Feature Grid Sidebar"
-          className="w-full lg:w-[25%] lg:min-w-[290px] lg:h-full border-t lg:border-t-0 lg:border-l border-[#E5E4E0] shrink-0 overflow-hidden"
+          className="w-full lg:w-[25%] lg:min-w-[290px] lg:h-full border-t lg:border-t-0 lg:border-l border-[#dfd7ca] shrink-0 overflow-hidden"
         >
           <StudioRightSidebar
             lawyerName={context.user.full_name}
@@ -441,7 +441,7 @@ export function CaseWorkspaceClient({
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-[4px] border border-[#D7E3DB] bg-[#F0F5F1] px-4 py-2.5 text-xs font-medium text-[#2D5A3C]"
+          className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-lg border border-[#a7f3d0] bg-[#ecfdf5] px-4 py-2.5 text-xs font-medium text-[#166534]"
         >
           <CheckCircle2 className="h-4 w-4" />
           <span>{toast}</span>

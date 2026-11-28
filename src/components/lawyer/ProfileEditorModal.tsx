@@ -186,21 +186,21 @@ export function ProfileEditorModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#18181B]/25 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#14110f]/25 p-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Edit Verified Profile"
-        className="w-full max-w-2xl rounded-[6px] border border-[#E5E4E0] bg-[#FFFFFF] flex flex-col max-h-[90vh]"
+        className="w-full max-w-2xl rounded-xl border border-[#dfd7ca] bg-[#ffffff] flex flex-col max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 1. Header Strip (Read-Only Verified Credentials & Stats + Photo Uploader) */}
-        <div className="border-b border-[#E5E4E0] bg-[#F9F8F6] p-5">
+        <div className="border-b border-[#dfd7ca] bg-[#faf8f5] p-5">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
-              <label className="relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-[#E5E4E0] bg-[#FFFFFF] text-sm font-semibold text-[#2B5B84] group">
+              <label className="relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-[#dfd7ca] bg-[#ffffff] text-sm font-semibold text-[#2c1e16] group">
                 {avatarUrl ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
@@ -211,7 +211,7 @@ export function ProfileEditorModal({
                 ) : (
                   <span>{getLawyerInitials(user.full_name)}</span>
                 )}
-                <span className="absolute inset-0 flex items-center justify-center bg-[#18181B]/45 text-[#FFFFFF] opacity-0 transition-opacity group-hover:opacity-100">
+                <span className="absolute inset-0 flex items-center justify-center bg-[#14110f]/45 text-[#ffffff] opacity-0 transition-opacity group-hover:opacity-100">
                   <Camera className="h-4 w-4" />
                 </span>
                 <input
@@ -227,15 +227,15 @@ export function ProfileEditorModal({
 
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <h2 className="truncate text-base font-semibold text-[#18181B]">
+                  <h2 className="truncate text-base font-semibold text-[#14110f]">
                     {displayName}
                   </h2>
-                  <Lock className="h-3.5 w-3.5 shrink-0 text-[#2D5A3C]" />
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-[#166534]" />
                 </div>
-                <p className="truncate text-xs text-[#57534E]">
+                <p className="truncate text-xs text-[#6e5d53]">
                   {profile.state_bar_council}
                 </p>
-                <p className="mt-0.5 font-mono text-[11px] font-medium text-[#18181B]">
+                <p className="mt-0.5 font-mono text-[11px] font-medium text-[#14110f]">
                   {profile.bar_enrollment_number}
                 </p>
               </div>
@@ -245,7 +245,7 @@ export function ProfileEditorModal({
               type="button"
               onClick={onClose}
               aria-label="Close modal"
-              className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] p-1.5 text-[#57534E] hover:bg-[#F9F8F6]"
+              className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] p-1.5 text-[#6e5d53] hover:bg-[#faf8f5]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -253,17 +253,17 @@ export function ProfileEditorModal({
 
           {/* Read-only System Stats */}
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-2.5 py-1 font-mono text-[11px] text-[#18181B]">
+            <span className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-2.5 py-1 font-mono text-[11px] text-[#14110f]">
               ★ {Number(profile.rating ?? 4.8).toFixed(1)} Rating
             </span>
-            <span className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-2.5 py-1 font-mono text-[11px] text-[#18181B]">
+            <span className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-2.5 py-1 font-mono text-[11px] text-[#14110f]">
               {yearsExperience} Yrs Experience
             </span>
-            <span className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-2.5 py-1 font-mono text-[11px] text-[#18181B]">
+            <span className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-2.5 py-1 font-mono text-[11px] text-[#14110f]">
               {profile.clients_served ?? 250}+ Clients
             </span>
             {uploadingAvatar && (
-              <span className="font-mono text-[10px] uppercase text-[#2B5B84]">
+              <span className="font-mono text-[10px] uppercase text-[#2c1e16]">
                 UPLOADING PHOTO...
               </span>
             )}
@@ -271,7 +271,7 @@ export function ProfileEditorModal({
         </div>
 
         {/* 2. Segmented Modal Tabs */}
-        <div className="grid grid-cols-3 border-b border-[#E5E4E0] bg-[#FFFFFF]">
+        <div className="grid grid-cols-3 border-b border-[#dfd7ca] bg-[#ffffff]">
           {(
             [
               { key: "practice", label: "Practice & Bio" },
@@ -284,11 +284,11 @@ export function ProfileEditorModal({
               type="button"
               onClick={() => setTab(item.key)}
               className={`px-4 py-3 text-xs font-medium transition-colors ${
-                idx > 0 ? "border-l border-[#E5E4E0]" : ""
+                idx > 0 ? "border-l border-[#dfd7ca]" : ""
               } ${
                 tab === item.key
-                  ? "border-b-2 border-[#2B5B84] bg-[#EFF4F8] text-[#2B5B84]"
-                  : "text-[#57534E] hover:bg-[#F9F8F6]"
+                  ? "border-b-2 border-[#2c1e16] bg-[#f2ede4] text-[#2c1e16]"
+                  : "text-[#6e5d53] hover:bg-[#faf8f5]"
               }`}
             >
               {item.label}
@@ -304,11 +304,11 @@ export function ProfileEditorModal({
                 <div className="mb-1.5 flex items-center justify-between">
                   <label
                     htmlFor="modal-bio"
-                    className="text-xs font-medium text-[#18181B]"
+                    className="text-xs font-medium text-[#14110f]"
                   >
                     About / Bio
                   </label>
-                  <span className="font-mono text-[10px] text-[#57534E]">
+                  <span className="font-mono text-[10px] text-[#6e5d53]">
                     {bio.length}/500
                   </span>
                 </div>
@@ -319,7 +319,7 @@ export function ProfileEditorModal({
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   placeholder="Concise summary of courtroom practice and counsel focus..."
-                  className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-2 text-xs leading-relaxed text-[#18181B]"
+                  className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-2 text-xs leading-relaxed text-[#14110f]"
                 />
               </div>
 
@@ -330,7 +330,7 @@ export function ProfileEditorModal({
                   {caseCategories.map((tag) => (
                     <span
                       key={tag}
-                      className="inline-flex items-center gap-1 rounded-[4px] border border-[#2B5B84]/30 bg-[#EFF4F8] px-2.5 py-1 text-xs font-medium text-[#2B5B84]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#2c1e16]/30 bg-[#f2ede4] px-2.5 py-1 text-xs font-medium text-[#2c1e16]"
                     >
                       {tag}
                       <button
@@ -339,7 +339,7 @@ export function ProfileEditorModal({
                           setCaseCategories(caseCategories.filter((c) => c !== tag))
                         }
                         aria-label={`Remove ${tag}`}
-                        className="rounded-full p-0.5 hover:bg-[#2B5B84]/10"
+                        className="rounded-full p-0.5 hover:bg-[#2c1e16]/10"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -354,12 +354,12 @@ export function ProfileEditorModal({
                     onChange={(e) => setSkillDraft(e.target.value)}
                     onKeyDown={handleSkillKeyDown}
                     placeholder="Add skill tag..."
-                    className="flex-1 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#18181B]"
+                    className="flex-1 rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs text-[#14110f]"
                   />
                   <button
                     type="button"
                     onClick={() => addSkillTag()}
-                    className="inline-flex items-center gap-1 rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] px-3 py-1.5 text-xs font-medium text-[#18181B] hover:bg-[#EFF4F8]"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#dfd7ca] bg-[#faf8f5] px-3 py-1.5 text-xs font-medium text-[#14110f] hover:bg-[#f2ede4]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add
@@ -373,7 +373,7 @@ export function ProfileEditorModal({
                         key={preset}
                         type="button"
                         onClick={() => addSkillTag(preset)}
-                        className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-2 py-0.5 text-[11px] text-[#57534E] hover:bg-[#F9F8F6]"
+                        className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-2 py-0.5 text-[11px] text-[#6e5d53] hover:bg-[#faf8f5]"
                       >
                         + {preset}
                       </button>
@@ -394,10 +394,10 @@ export function ProfileEditorModal({
                         onClick={() =>
                           toggleItem(st, preferredStates, setPreferredStates)
                         }
-                        className={`inline-flex items-center gap-1 rounded-[4px] border px-2.5 py-1 text-xs ${
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs ${
                           active
-                            ? "border-[#2B5B84] bg-[#EFF4F8] font-medium text-[#2B5B84]"
-                            : "border-[#E5E4E0] bg-[#FFFFFF] text-[#57534E] hover:bg-[#F9F8F6]"
+                            ? "border-[#2c1e16] bg-[#f2ede4] font-medium text-[#2c1e16]"
+                            : "border-[#dfd7ca] bg-[#ffffff] text-[#6e5d53] hover:bg-[#faf8f5]"
                         }`}
                       >
                         {active && <Check className="h-3 w-3" />}
@@ -420,10 +420,10 @@ export function ProfileEditorModal({
                         onClick={() =>
                           toggleItem(tier, courtLevels, setCourtLevels)
                         }
-                        className={`inline-flex items-center gap-1 rounded-[4px] border px-3 py-1.5 text-xs ${
+                        className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs ${
                           active
-                            ? "border-[#2B5B84] bg-[#EFF4F8] font-medium text-[#2B5B84]"
-                            : "border-[#E5E4E0] bg-[#FFFFFF] text-[#57534E] hover:bg-[#F9F8F6]"
+                            ? "border-[#2c1e16] bg-[#f2ede4] font-medium text-[#2c1e16]"
+                            : "border-[#dfd7ca] bg-[#ffffff] text-[#6e5d53] hover:bg-[#faf8f5]"
                         }`}
                       >
                         {active && <Check className="h-3 w-3" />}
@@ -442,12 +442,12 @@ export function ProfileEditorModal({
                 <div>
                   <label
                     htmlFor="modal-fee"
-                    className="mb-1.5 block text-xs font-medium text-[#18181B]"
+                    className="mb-1.5 block text-xs font-medium text-[#14110f]"
                   >
                     Session Fee (₹ / session)
                   </label>
                   <div className="relative">
-                    <span className="pointer-events-none absolute left-3 top-2 font-mono text-xs text-[#57534E]">
+                    <span className="pointer-events-none absolute left-3 top-2 font-mono text-xs text-[#6e5d53]">
                       ₹
                     </span>
                     <input
@@ -457,7 +457,7 @@ export function ProfileEditorModal({
                       max={500000}
                       value={sessionFeeInr}
                       onChange={(e) => setSessionFeeInr(e.target.value)}
-                      className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] py-2 pl-7 pr-3 font-mono text-sm text-[#18181B]"
+                      className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] py-2 pl-7 pr-3 font-mono text-sm text-[#14110f]"
                     />
                   </div>
                 </div>
@@ -465,7 +465,7 @@ export function ProfileEditorModal({
                 <div>
                   <label
                     htmlFor="modal-city"
-                    className="mb-1.5 block text-xs font-medium text-[#18181B]"
+                    className="mb-1.5 block text-xs font-medium text-[#14110f]"
                   >
                     Primary Location / Chamber City
                   </label>
@@ -475,7 +475,7 @@ export function ProfileEditorModal({
                     value={officeCity}
                     onChange={(e) => setOfficeCity(e.target.value)}
                     placeholder="Greater Noida, UP"
-                    className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-2 text-sm text-[#18181B]"
+                    className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-2 text-sm text-[#14110f]"
                   />
                 </div>
               </div>
@@ -492,10 +492,10 @@ export function ProfileEditorModal({
                         onClick={() =>
                           toggleItem(day, availabilityDays, setAvailabilityDays)
                         }
-                        className={`w-12 rounded-[4px] border py-1.5 font-mono text-xs font-medium transition-colors ${
+                        className={`w-12 rounded-lg border py-1.5 font-mono text-xs font-medium transition-colors ${
                           active
-                            ? "border-[#2B5B84] bg-[#EFF4F8] text-[#2B5B84]"
-                            : "border-[#E5E4E0] bg-[#FFFFFF] text-[#57534E] hover:bg-[#F9F8F6]"
+                            ? "border-[#2c1e16] bg-[#f2ede4] text-[#2c1e16]"
+                            : "border-[#dfd7ca] bg-[#ffffff] text-[#6e5d53] hover:bg-[#faf8f5]"
                         }`}
                       >
                         {day}
@@ -508,7 +508,7 @@ export function ProfileEditorModal({
               <div>
                 <label
                   htmlFor="modal-slot"
-                  className="mb-1.5 block text-xs font-medium text-[#18181B]"
+                  className="mb-1.5 block text-xs font-medium text-[#14110f]"
                 >
                   Chamber Time Slot
                 </label>
@@ -516,7 +516,7 @@ export function ProfileEditorModal({
                   id="modal-slot"
                   value={availabilitySlot}
                   onChange={(e) => setAvailabilitySlot(e.target.value)}
-                  className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-2 text-sm text-[#18181B]"
+                  className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-2 text-sm text-[#14110f]"
                 >
                   {AVAILABILITY_SLOTS.map((slot) => (
                     <option key={slot} value={slot}>
@@ -533,7 +533,7 @@ export function ProfileEditorModal({
               <div>
                 <label
                   htmlFor="modal-education"
-                  className="mb-1.5 block text-xs font-medium text-[#18181B]"
+                  className="mb-1.5 block text-xs font-medium text-[#14110f]"
                 >
                   Education (Degree &amp; University)
                 </label>
@@ -543,7 +543,7 @@ export function ProfileEditorModal({
                   value={education}
                   onChange={(e) => setEducation(e.target.value)}
                   placeholder="LL.B., Campus Law Centre, DU"
-                  className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-2 text-sm text-[#18181B]"
+                  className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-2 text-sm text-[#14110f]"
                 />
               </div>
 
@@ -553,7 +553,7 @@ export function ProfileEditorModal({
                   {languagesSpoken.map((lang) => (
                     <span
                       key={lang}
-                      className="inline-flex items-center gap-1 rounded-[4px] border border-[#2B5B84]/30 bg-[#EFF4F8] px-2.5 py-1 text-xs font-medium text-[#2B5B84]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#2c1e16]/30 bg-[#f2ede4] px-2.5 py-1 text-xs font-medium text-[#2c1e16]"
                     >
                       {lang}
                       <button
@@ -564,7 +564,7 @@ export function ProfileEditorModal({
                           )
                         }
                         aria-label={`Remove ${lang}`}
-                        className="rounded-full p-0.5 hover:bg-[#2B5B84]/10"
+                        className="rounded-full p-0.5 hover:bg-[#2c1e16]/10"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -584,12 +584,12 @@ export function ProfileEditorModal({
                       }
                     }}
                     placeholder="Add language..."
-                    className="flex-1 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#18181B]"
+                    className="flex-1 rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs text-[#14110f]"
                   />
                   <button
                     type="button"
                     onClick={() => addLanguageTag()}
-                    className="inline-flex items-center gap-1 rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] px-3 py-1.5 text-xs font-medium text-[#18181B]"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#dfd7ca] bg-[#faf8f5] px-3 py-1.5 text-xs font-medium text-[#14110f]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add
@@ -604,7 +604,7 @@ export function ProfileEditorModal({
                       key={lang}
                       type="button"
                       onClick={() => addLanguageTag(lang)}
-                      className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-2 py-0.5 text-[11px] text-[#57534E] hover:bg-[#F9F8F6]"
+                      className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-2 py-0.5 text-[11px] text-[#6e5d53] hover:bg-[#faf8f5]"
                     >
                       + {lang}
                     </button>
@@ -615,18 +615,18 @@ export function ProfileEditorModal({
           )}
 
           {error && (
-            <div className="rounded-[4px] border border-[#EAD5D2] bg-[#F9F1F0] px-3.5 py-2.5 text-xs text-[#8C3B32]">
+            <div className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-xs text-[#991b1b]">
               {error}
             </div>
           )}
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-end gap-3 border-t border-[#E5E4E0] bg-[#F9F8F6] px-5 py-3.5">
+        <div className="flex items-center justify-end gap-3 border-t border-[#dfd7ca] bg-[#faf8f5] px-5 py-3.5">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#18181B] hover:bg-[#F9F8F6]"
+            className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-4 py-2 text-xs font-medium text-[#14110f] hover:bg-[#faf8f5]"
           >
             Cancel
           </button>
@@ -634,7 +634,7 @@ export function ProfileEditorModal({
             type="button"
             disabled={saving}
             onClick={handleSave}
-            className="rounded-[4px] bg-[#2B5B84] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#22496A] disabled:opacity-50"
+            className="rounded-lg bg-[#2c1e16] px-4 py-2 text-xs font-medium text-[#ffffff] transition-colors hover:bg-[#261811] disabled:opacity-50"
           >
             {saving ? "Saving..." : "Save Changes"}
           </button>

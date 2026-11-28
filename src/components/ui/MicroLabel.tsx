@@ -9,7 +9,7 @@ export function MicroLabel({
 }) {
   return (
     <span
-      className={`font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#57534E] ${className}`}
+      className={`text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted ${className}`}
     >
       {children}
     </span>

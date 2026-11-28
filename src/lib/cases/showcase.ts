@@ -36,6 +36,23 @@ export async function getLawyerShowcaseCases(
 ): Promise<CaseShowcaseRecord[]> {
   if (!isSupabaseConfigured()) {
     return mutateLocalDb((db) => {
+      // Assign any unassigned incoming client cases to the verified counsel loading the ledger
+      for (const item of db.cases_showcase) {
+        if (item.lawyer_profile_id === null && item.client_user_id) {
+          item.lawyer_profile_id = lawyerProfileId;
+          for (const d of db.case_documents) {
+            if (d.case_id === item.id && !d.lawyer_profile_id) {
+              d.lawyer_profile_id = lawyerProfileId;
+            }
+          }
+          for (const ws of db.case_workspaces) {
+            if (ws.case_id === item.id && !ws.lawyer_profile_id) {
+              ws.lawyer_profile_id = lawyerProfileId;
+            }
+          }
+        }
+      }
+
       const existing = db.cases_showcase.filter(
         (c) => c.lawyer_profile_id === lawyerProfileId
       );
@@ -58,6 +75,31 @@ export async function getLawyerShowcaseCases(
   }
 
   const adminClient = createSupabaseAdminClient();
+
+  // Claim any unassigned client-submitted cases atomically
+  const { data: claimedCases } = await adminClient
+    .from("cases_showcase")
+    .update({ lawyer_profile_id: lawyerProfileId })
+    .is("lawyer_profile_id", null)
+    .not("client_user_id", "is", null)
+    .select("id");
+
+  if (claimedCases && claimedCases.length > 0) {
+    const claimedIds = claimedCases.map((c) => c.id);
+    await Promise.all([
+      adminClient
+        .from("case_documents")
+        .update({ lawyer_profile_id: lawyerProfileId })
+        .in("case_id", claimedIds)
+        .is("lawyer_profile_id", null),
+      adminClient
+        .from("case_workspaces")
+        .update({ lawyer_profile_id: lawyerProfileId })
+        .in("case_id", claimedIds)
+        .is("lawyer_profile_id", null),
+    ]);
+  }
+
   const { data: existing, error } = await adminClient
     .from("cases_showcase")
     .select("*")
@@ -65,7 +107,6 @@ export async function getLawyerShowcaseCases(
     .order("received_at", { ascending: false });
 
   if (error) {
-    // Graceful fallback to read-only showcase template if 0002 migration hasn't run yet
     return buildSeedRows(lawyerProfileId);
   }
 
@@ -97,7 +138,6 @@ export async function getLawyerShowcaseCases(
     }
 
     const insertedCases = inserted as CaseShowcaseRecord[];
-    // Best-effort pre-seed of case_documents & case_workspaces (silently ignored if 0004 migration hasn't run yet)
     const seededDocs = insertedCases.flatMap((caseRow) =>
       buildCaseDocumentsSeed(caseRow, lawyerProfileId).map((d) => ({
         case_id: d.case_id,

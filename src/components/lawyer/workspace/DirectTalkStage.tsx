@@ -20,16 +20,16 @@ export function DirectTalkStage({
 }) {
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-[#E5E4E0] bg-[#FFFFFF] px-5 py-3 flex items-center justify-between gap-3">
+      <div className="border-b border-[#dfd7ca] bg-[#ffffff] px-5 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E4E0] bg-[#F9F8F6] text-[#2B5B84]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#dfd7ca] bg-[#faf8f5] text-[#2c1e16]">
             <User className="h-4 w-4" />
           </div>
           <div>
-            <div className="text-xs font-semibold text-[#18181B]">
+            <div className="text-xs font-semibold text-[#14110f]">
               {caseItem.client_name}
             </div>
-            <div className="font-mono text-[10px] text-[#57534E]">
+            <div className="font-mono text-[10px] text-[#6e5d53]">
               {caseItem.client_city} · CLIENT CHANNEL (ATTORNEY-CLIENT PRIVILEGED)
             </div>
           </div>
@@ -46,32 +46,32 @@ export function DirectTalkStage({
               className={`flex flex-col ${isLawyer ? "items-end" : "items-start"}`}
             >
               <div
-                className={`max-w-[82%] rounded-[6px] border p-3.5 ${
+                className={`max-w-[82%] rounded-xl border p-3.5 ${
                   isLawyer
-                    ? "border-[#2B5B84]/35 bg-[#EFF4F8]"
-                    : "border-[#E5E4E0] bg-[#FFFFFF]"
+                    ? "border-[#2c1e16]/35 bg-[#f2ede4]"
+                    : "border-[#dfd7ca] bg-[#ffffff]"
                 }`}
               >
                 <div className="mb-1 flex items-center justify-between gap-4">
-                  <span className="text-[11px] font-semibold text-[#18181B]">
+                  <span className="text-[11px] font-semibold text-[#14110f]">
                     {msg.senderName}
                   </span>
-                  <span className="font-mono text-[10px] text-[#57534E]">
+                  <span className="font-mono text-[10px] text-[#6e5d53]">
                     {formatTabularDate(msg.createdAt)} · {formatTimeShort(msg.createdAt)}
                   </span>
                 </div>
 
-                <p className="text-sm leading-relaxed text-[#18181B]">{msg.body}</p>
+                <p className="text-sm leading-relaxed text-[#14110f]">{msg.body}</p>
 
                 {msg.attachmentTitle && (
-                  <div className="mt-2 inline-flex items-center gap-1.5 rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] px-2.5 py-1 font-mono text-[11px] text-[#2B5B84]">
+                  <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-[#dfd7ca] bg-[#faf8f5] px-2.5 py-1 font-mono text-[11px] text-[#2c1e16]">
                     <Paperclip className="h-3 w-3" />
                     {msg.attachmentTitle}
                   </div>
                 )}
 
                 {isLawyer && (
-                  <div className="mt-1.5 flex items-center justify-end gap-1 font-mono text-[10px] text-[#2B5B84]">
+                  <div className="mt-1.5 flex items-center justify-end gap-1 font-mono text-[10px] text-[#2c1e16]">
                     {msg.readStatus === "Read" ? (
                       <CheckCheck className="h-3 w-3" />
                     ) : (
@@ -86,7 +86,7 @@ export function DirectTalkStage({
         })}
       </div>
 
-      <div className="border-t border-[#E5E4E0] bg-[#F9F8F6] px-5 py-3">
+      <div className="border-t border-[#dfd7ca] bg-[#faf8f5] px-5 py-3">
         <WorkspacePillInputBar
           placeholder={`Write a direct message to ${caseItem.client_name}...`}
           onSubmit={onSendMessage}

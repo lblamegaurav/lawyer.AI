@@ -20,10 +20,10 @@ async function RejectedContent() {
 
 export default function VerificationRejectedPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#F9F8F6]">
+    <div className="min-h-screen flex flex-col bg-[#faf8f5]">
       <Suspense
         fallback={
-          <div className="p-10 font-mono text-xs uppercase tracking-[0.12em] text-[#57534E]">
+          <div className="p-10 font-mono text-xs uppercase tracking-[0.12em] text-[#6e5d53]">
             LOADING VERIFICATION STATUS...
           </div>
         }

@@ -54,17 +54,16 @@ export function AppointmentsStage({
   return (
     <div className="h-full overflow-y-auto px-5 py-5 space-y-5">
       <div>
-        <MicroLabel>CONSULTATION SCHEDULER</MicroLabel>
-        <p className="mt-1 text-xs text-[#57534E]">
-          Propose and confirm In-Person Chambers or Video consultation slots with{" "}
-          {caseItem.client_name}.
+        <MicroLabel>SCHEDULE APPOINTMENTS</MicroLabel>
+        <p className="mt-1 text-xs text-[#6e5d53]">
+          Propose or confirm consultation slots with {caseItem.client_name}.
         </p>
       </div>
 
       {/* Propose New Slot Card */}
       <form
         onSubmit={handlePropose}
-        className="rounded-[6px] border border-[#E5E4E0] bg-[#FFFFFF] p-4 space-y-3"
+        className="rounded-xl border border-[#dfd7ca] bg-[#ffffff] p-4 space-y-3"
       >
         <MicroLabel>PROPOSE CONSULTATION SLOT</MicroLabel>
 
@@ -75,7 +74,7 @@ export function AppointmentsStage({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Agenda (e.g. Affidavit Verification & Briefing)"
-            className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#18181B]"
+            className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs text-[#14110f]"
           />
           <div className="flex gap-2">
             {(["In-Person Chambers", "Video Consultation"] as const).map((m) => (
@@ -83,10 +82,10 @@ export function AppointmentsStage({
                 key={m}
                 type="button"
                 onClick={() => setMode(m)}
-                className={`flex-1 rounded-[4px] border px-2.5 py-1.5 text-xs font-medium ${
+                className={`flex-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
                   mode === m
-                    ? "border-[#2B5B84] bg-[#EFF4F8] text-[#2B5B84]"
-                    : "border-[#E5E4E0] bg-[#FFFFFF] text-[#57534E]"
+                    ? "border-[#2c1e16] bg-[#f2ede4] text-[#2c1e16]"
+                    : "border-[#dfd7ca] bg-[#ffffff] text-[#6e5d53]"
                 }`}
               >
                 {m}
@@ -98,7 +97,7 @@ export function AppointmentsStage({
             required
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 font-mono text-xs text-[#18181B]"
+            className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 font-mono text-xs text-[#14110f]"
           />
           <input
             type="text"
@@ -106,7 +105,7 @@ export function AppointmentsStage({
             value={timeSlot}
             onChange={(e) => setTimeSlot(e.target.value)}
             placeholder="e.g. 04:00 PM – 04:45 PM"
-            className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 font-mono text-xs text-[#18181B]"
+            className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 font-mono text-xs text-[#14110f]"
           />
         </div>
 
@@ -115,14 +114,14 @@ export function AppointmentsStage({
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Instructions or documents for client to carry..."
-          className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#18181B]"
+          className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs text-[#14110f]"
         />
 
         <div className="flex justify-end">
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#2B5B84] px-4 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#22496A] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2c1e16] px-4 py-1.5 text-xs font-medium text-[#ffffff] hover:bg-[#261811] disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" />
             {submitting ? "Scheduling..." : "Propose Consultation Slot"}
@@ -135,41 +134,41 @@ export function AppointmentsStage({
         {appointments.map((appt) => (
           <article
             key={appt.id}
-            className="rounded-[6px] border border-[#E5E4E0] bg-[#FFFFFF] p-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center"
+            className="rounded-xl border border-[#dfd7ca] bg-[#ffffff] p-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center"
           >
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] px-2 py-0.5 text-[11px] font-medium text-[#18181B]">
+                <span className="inline-flex items-center gap-1 rounded-lg border border-[#dfd7ca] bg-[#faf8f5] px-2 py-0.5 text-[11px] font-medium text-[#14110f]">
                   {appt.mode === "Video Consultation" ? (
-                    <Video className="h-3 w-3 text-[#2B5B84]" />
+                    <Video className="h-3 w-3 text-[#2c1e16]" />
                   ) : (
-                    <MapPin className="h-3 w-3 text-[#2B5B84]" />
+                    <MapPin className="h-3 w-3 text-[#2c1e16]" />
                   )}
                   {appt.mode}
                 </span>
 
                 <span
-                  className={`rounded-[4px] border px-2 py-0.5 font-mono text-[10px] uppercase ${
+                  className={`rounded-lg border px-2 py-0.5 font-mono text-[10px] uppercase ${
                     appt.status === "Confirmed"
-                      ? "border-[#D7E3DB] bg-[#F0F5F1] text-[#2D5A3C]"
+                      ? "border-[#a7f3d0] bg-[#ecfdf5] text-[#166534]"
                       : appt.status === "Completed"
-                      ? "border-[#E5E4E0] bg-[#F9F8F6] text-[#57534E]"
-                      : "border-[#E8DEC8] bg-[#F8F4EC] text-[#7C5824]"
+                      ? "border-[#dfd7ca] bg-[#faf8f5] text-[#6e5d53]"
+                      : "border-[#dfd7ca] bg-[#f2ede4] text-[#2c1e16]"
                   }`}
                 >
                   {appt.status}
                 </span>
               </div>
 
-              <div className="text-sm font-semibold text-[#18181B]">
+              <div className="text-sm font-semibold text-[#14110f]">
                 {appt.title}
               </div>
-              <div className="flex items-center gap-2 font-mono text-xs text-[#57534E]">
-                <CalendarCheck2 className="h-3.5 w-3.5 text-[#2B5B84]" />
+              <div className="flex items-center gap-2 font-mono text-xs text-[#6e5d53]">
+                <CalendarCheck2 className="h-3.5 w-3.5 text-[#2c1e16]" />
                 {formatTabularDate(appt.date)} · {appt.timeSlot}
               </div>
               {appt.notes && (
-                <p className="text-xs text-[#57534E]">{appt.notes}</p>
+                <p className="text-xs text-[#6e5d53]">{appt.notes}</p>
               )}
             </div>
 
@@ -178,7 +177,7 @@ export function AppointmentsStage({
                 <button
                   type="button"
                   onClick={() => void onUpdateStatus(appt.id, "Confirmed")}
-                  className="inline-flex items-center gap-1 rounded-[4px] border border-[#D7E3DB] bg-[#F0F5F1] px-3 py-1.5 text-xs font-medium text-[#2D5A3C] hover:bg-[#E4EFE8]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-1.5 text-xs font-medium text-[#166534] hover:bg-[#d1fae5]"
                 >
                   <Check className="h-3.5 w-3.5" />
                   Confirm Slot
@@ -188,7 +187,7 @@ export function AppointmentsStage({
                 <button
                   type="button"
                   onClick={() => void onUpdateStatus(appt.id, "Completed")}
-                  className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#57534E] hover:bg-[#F9F8F6]"
+                  className="rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 text-xs font-medium text-[#6e5d53] hover:bg-[#faf8f5]"
                 >
                   Mark Completed
                 </button>

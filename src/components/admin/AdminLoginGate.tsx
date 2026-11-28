@@ -73,17 +73,17 @@ export function AdminLoginGate() {
   const secs = secondsRemaining % 60;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F9F8F6] px-6 py-12">
-      <div className="w-full max-w-md rounded-[6px] border border-[#E5E4E0] bg-[#FFFFFF]">
-        <div className="border-b border-[#E5E4E0] bg-[#F9F8F6] px-6 py-5">
+    <div className="min-h-screen flex items-center justify-center bg-[#faf8f5] px-6 py-12">
+      <div className="w-full max-w-md rounded-xl border border-[#dfd7ca] bg-[#ffffff]">
+        <div className="border-b border-[#dfd7ca] bg-[#faf8f5] px-6 py-5">
           <div className="flex items-center justify-between">
             <MicroLabel>RESTRICTED TERMINAL · NOINDEX</MicroLabel>
-            <LockKeyhole className="h-4 w-4 text-[#2B5B84]" />
+            <LockKeyhole className="h-4 w-4 text-[#2c1e16]" />
           </div>
-          <h1 className="mt-2 text-xl font-semibold tracking-tight text-[#18181B]">
+          <h1 className="mt-2 text-xl font-semibold tracking-tight text-[#14110f]">
             Registrar Security Gate
           </h1>
-          <p className="mt-1 text-xs leading-relaxed text-[#57534E]">
+          <p className="mt-1 text-xs leading-relaxed text-[#6e5d53]">
             Three-factor administrative verification required. Three consecutive failures
             enforce an automatic 15-minute lockout.
           </p>
@@ -93,7 +93,7 @@ export function AdminLoginGate() {
           <div>
             <label
               htmlFor="admin-email"
-              className="mb-1.5 block text-xs font-medium text-[#18181B]"
+              className="mb-1.5 block text-xs font-medium text-[#14110f]"
             >
               Registrar Email / Username
             </label>
@@ -106,14 +106,14 @@ export function AdminLoginGate() {
               required
               autoComplete="username"
               disabled={secondsRemaining > 0}
-              className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#18181B] disabled:bg-[#F9F8F6]"
+              className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3.5 py-2.5 text-sm text-[#14110f] disabled:bg-[#faf8f5]"
             />
           </div>
 
           <div>
             <label
               htmlFor="admin-password"
-              className="mb-1.5 block text-xs font-medium text-[#18181B]"
+              className="mb-1.5 block text-xs font-medium text-[#14110f]"
             >
               Master Password
             </label>
@@ -126,14 +126,14 @@ export function AdminLoginGate() {
               required
               autoComplete="current-password"
               disabled={secondsRemaining > 0}
-              className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#18181B] disabled:bg-[#F9F8F6]"
+              className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3.5 py-2.5 text-sm text-[#14110f] disabled:bg-[#faf8f5]"
             />
           </div>
 
           <div>
             <label
               htmlFor="admin-pin"
-              className="mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#57534E]"
+              className="mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#6e5d53]"
             >
               6-DIGIT SECURITY PIN
             </label>
@@ -147,12 +147,12 @@ export function AdminLoginGate() {
               placeholder="••••••"
               required
               disabled={secondsRemaining > 0}
-              className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3.5 py-2.5 font-mono text-base tracking-[0.4em] text-[#18181B] disabled:bg-[#F9F8F6]"
+              className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3.5 py-2.5 font-mono text-base tracking-[0.4em] text-[#14110f] disabled:bg-[#faf8f5]"
             />
           </div>
 
           {secondsRemaining > 0 && (
-            <div className="rounded-[4px] border border-[#EAD5D2] bg-[#F9F1F0] p-3.5 text-xs text-[#8C3B32]">
+            <div className="rounded-lg border border-[#fecaca] bg-[#fef2f2] p-3.5 text-xs text-[#991b1b]">
               <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em]">
                 <ShieldAlert className="h-3.5 w-3.5" />
                 LOCKOUT ACTIVE
@@ -167,7 +167,7 @@ export function AdminLoginGate() {
           )}
 
           {error && secondsRemaining === 0 && (
-            <div className="rounded-[4px] border border-[#EAD5D2] bg-[#F9F1F0] px-3.5 py-2.5 text-xs text-[#8C3B32]">
+            <div className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-xs text-[#991b1b]">
               {error}
             </div>
           )}
@@ -175,7 +175,7 @@ export function AdminLoginGate() {
           <button
             type="submit"
             disabled={loading || secondsRemaining > 0 || pin.length !== 6}
-            className="w-full rounded-[4px] bg-[#2B5B84] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#22496A] disabled:opacity-50"
+            className="w-full rounded-lg bg-[#2c1e16] px-4 py-2.5 text-sm font-medium text-[#ffffff] transition-colors hover:bg-[#261811] disabled:opacity-50"
           >
             {loading ? "Verifying Clearance..." : "Unlock Verification Console"}
           </button>

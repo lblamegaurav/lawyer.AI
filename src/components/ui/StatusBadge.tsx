@@ -2,23 +2,27 @@ import type { VerificationStatus } from "@/lib/auth/lawyer-session";
 
 const STATUS_STYLE_MAP: Record<
   VerificationStatus,
-  { label: string; className: string }
+  { dot: string; label: string; className: string }
 > = {
   active: {
-    label: "STATUS / VERIFIED ACTIVE",
-    className: "text-[#2D5A3C] bg-[#F0F5F1] border-[#D7E3DB]",
+    dot: "bg-emerald-600",
+    label: "Verified Active",
+    className: "text-emerald-800 bg-emerald-50 border-emerald-200",
   },
   pending: {
-    label: "STATUS / PENDING VERIFICATION",
-    className: "text-[#7C5824] bg-[#F8F4EC] border-[#E8DEC8]",
+    dot: "bg-amber-500",
+    label: "Pending Review",
+    className: "text-ink-brown bg-beige border-border-warm",
   },
   rejected: {
-    label: "STATUS / REJECTED",
-    className: "text-[#8C3B32] bg-[#F9F1F0] border-[#EAD5D2]",
+    dot: "bg-red-600",
+    label: "Action Required",
+    className: "text-red-800 bg-red-50 border-red-200",
   },
   suspended: {
-    label: "STATUS / SUSPENDED",
-    className: "text-[#8C3B32] bg-[#F9F1F0] border-[#EAD5D2]",
+    dot: "bg-red-700",
+    label: "Suspended",
+    className: "text-red-900 bg-red-50 border-red-200",
   },
 };
 
@@ -26,8 +30,9 @@ export function StatusBadge({ status }: { status: VerificationStatus }) {
   const cfg = STATUS_STYLE_MAP[status];
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-1 border rounded-[4px] font-mono text-[11px] font-medium uppercase tracking-[0.08em] ${cfg.className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${cfg.className}`}
     >
+      <span className={`h-2 w-2 rounded-full ${cfg.dot}`} />
       {cfg.label}
     </span>
   );

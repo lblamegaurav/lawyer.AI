@@ -88,6 +88,7 @@ export interface CaseShowcaseRecord {
   status: CaseShowcaseStatus;
   summary: string;
   key_facts: string[];
+  intake_answers?: Array<{ question: string; answer: string }>;
   is_showcase: boolean;
   created_at: string;
   updated_at: string;

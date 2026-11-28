@@ -3,7 +3,6 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, KeyRound, ShieldCheck } from "lucide-react";
-import { MicroLabel } from "@/components/ui/MicroLabel";
 
 export function LawyerLoginForm() {
   const router = useRouter();
@@ -94,23 +93,20 @@ export function LawyerLoginForm() {
   if (otpStep) {
     return (
       <form onSubmit={handleOtpVerifySubmit} className="space-y-5">
-        <div className="rounded-[4px] border border-[#E5E4E0] bg-[#EFF4F8] p-4">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-[#2B5B84]" />
-            <MicroLabel className="text-[#2B5B84]">
-              SECOND-FACTOR CHALLENGE · 6-DIGIT OTP
-            </MicroLabel>
+        <div className="rounded-lg border border-border-warm bg-beige p-4">
+          <div className="flex items-center gap-2 text-ink-brown">
+            <ShieldCheck className="h-4 w-4" />
+            <span className="text-xs font-semibold uppercase tracking-wider">
+              6-Digit OTP Verification
+            </span>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-[#57534E]">
-            A one-time verification code has been dispatched via{" "}
-            <span className="font-medium text-[#18181B]">
-              {otpStep.channel === "email" ? "Email" : "SMS"}
-            </span>{" "}
-            to <span className="font-mono text-[#18181B]">{otpStep.maskedTarget}</span>.
+          <p className="mt-1.5 text-xs text-ink-muted">
+            Code sent via {otpStep.channel === "email" ? "Email" : "SMS"} to{" "}
+            <span className="font-mono text-ink-black">{otpStep.maskedTarget}</span>.
           </p>
           {otpStep.devOtpPreview && (
-            <div className="mt-2 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 font-mono text-[11px] text-[#2B5B84]">
-              LOCAL DEV PREVIEW OTP:{" "}
+            <div className="mt-2 rounded-md border border-border-warm bg-surface-white px-3 py-1.5 font-mono text-[11px] text-ink-brown">
+              Dev Preview OTP:{" "}
               <span className="font-semibold tracking-widest">
                 {otpStep.devOtpPreview}
               </span>
@@ -121,9 +117,9 @@ export function LawyerLoginForm() {
         <div>
           <label
             htmlFor="login-otp-code"
-            className="mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#57534E]"
+            className="mb-1.5 block text-xs font-medium text-ink-black"
           >
-            6-DIGIT VERIFICATION CODE
+            Verification Code
           </label>
           <input
             id="login-otp-code"
@@ -134,12 +130,12 @@ export function LawyerLoginForm() {
             onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
             placeholder="000000"
             required
-            className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3.5 py-2.5 font-mono text-base tracking-[0.35em] text-[#18181B] placeholder:text-[#A8A29E]"
+            className="w-full rounded-lg border border-border-warm bg-surface-white px-3.5 py-2.5 font-mono text-base tracking-[0.35em] text-ink-black"
           />
         </div>
 
         {error && (
-          <div className="rounded-[4px] border border-[#EAD5D2] bg-[#F9F1F0] px-3.5 py-2.5 text-xs text-[#8C3B32]">
+          <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
             {error}
           </div>
         )}
@@ -148,9 +144,9 @@ export function LawyerLoginForm() {
           <button
             type="submit"
             disabled={loading || otpCode.length !== 6}
-            className="flex flex-1 items-center justify-center gap-2 rounded-[4px] bg-[#2B5B84] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#22496A] disabled:opacity-50"
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-ink-brown px-4 py-2.5 text-sm font-medium text-offwhite transition-colors hover:bg-accent-brown-hover disabled:opacity-50"
           >
-            {loading ? "Verifying Code..." : "Verify & Continue"}
+            {loading ? "Verifying..." : "Verify & Sign In"}
             <ArrowRight className="h-4 w-4" />
           </button>
           <button
@@ -160,7 +156,7 @@ export function LawyerLoginForm() {
               setOtpCode("");
               setError(null);
             }}
-            className="rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3.5 py-2.5 text-xs font-medium text-[#57534E] hover:bg-[#F9F8F6]"
+            className="rounded-lg border border-border-warm bg-surface-white px-3.5 py-2.5 text-xs font-medium text-ink-muted hover:bg-beige"
           >
             Back
           </button>
@@ -170,20 +166,11 @@ export function LawyerLoginForm() {
   }
 
   return (
-    <form onSubmit={handlePasswordSubmit} className="space-y-5">
-      <div>
-        <MicroLabel>COUNSEL AUTHENTICATION</MicroLabel>
-        <p className="mt-1 text-xs leading-relaxed text-[#57534E]">
-          Sign in using your State Bar Enrollment Number (e.g.,{" "}
-          <span className="font-mono text-[#18181B]">UP/04512/2019</span>) or registered
-          email / mobile number.
-        </p>
-      </div>
-
+    <form onSubmit={handlePasswordSubmit} className="space-y-4">
       <div>
         <label
           htmlFor="login-identifier"
-          className="mb-1.5 block text-xs font-medium text-[#18181B]"
+          className="mb-1.5 block text-xs font-medium text-ink-black"
         >
           Bar Enrollment Number, Email, or Mobile
         </label>
@@ -192,17 +179,17 @@ export function LawyerLoginForm() {
           type="text"
           value={identifier}
           onChange={(e) => setIdentifier(e.target.value)}
-          placeholder="UP/04512/2019 or advocate@chambers.in"
+          placeholder="UP/04512/2019 or counsel@chambers.in"
           required
           autoComplete="username"
-          className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#18181B] placeholder:text-[#A8A29E]"
+          className="w-full rounded-lg border border-border-warm bg-surface-white px-3.5 py-2.5 text-sm text-ink-black placeholder:text-ink-muted/60"
         />
       </div>
 
       <div>
         <label
           htmlFor="login-password"
-          className="mb-1.5 block text-xs font-medium text-[#18181B]"
+          className="mb-1.5 block text-xs font-medium text-ink-black"
         >
           Password
         </label>
@@ -211,62 +198,59 @@ export function LawyerLoginForm() {
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="Enter your password"
+          placeholder="Enter password"
           required
           autoComplete="current-password"
-          className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#18181B] placeholder:text-[#A8A29E]"
+          className="w-full rounded-lg border border-border-warm bg-surface-white px-3.5 py-2.5 text-sm text-ink-black placeholder:text-ink-muted/60"
         />
       </div>
 
-      <div className="rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] p-3.5">
-        <label className="flex cursor-pointer items-start gap-2.5">
+      <div className="rounded-lg border border-border-warm bg-offwhite p-3.5">
+        <label className="flex cursor-pointer items-center gap-2.5">
           <input
             type="checkbox"
             checked={useOtpChallenge}
             onChange={(e) => setUseOtpChallenge(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded-[3px] border-[#E5E4E0] accent-[#2B5B84]"
+            className="h-4 w-4 rounded border-border-warm accent-ink-brown"
           />
-          <div className="flex-1">
-            <span className="block text-xs font-medium text-[#18181B]">
-              Verify sign-in with an additional 6-digit OTP
-            </span>
-            <span className="mt-0.5 block text-[11px] text-[#57534E]">
-              Optional two-step verification sent to your verified email or mobile.
-            </span>
-          </div>
+          <span className="text-xs font-medium text-ink-black">
+            Require 6-digit OTP verification
+          </span>
         </label>
 
         {useOtpChallenge && (
-          <div className="mt-3 flex items-center gap-4 border-t border-[#E5E4E0] pt-2.5">
-            <MicroLabel>CHANNEL</MicroLabel>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-[#18181B]">
+          <div className="mt-3 flex items-center gap-4 border-t border-border-warm pt-2.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+              Channel
+            </span>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-black">
               <input
                 type="radio"
                 name="otpChannel"
                 value="email"
                 checked={otpChannel === "email"}
                 onChange={() => setOtpChannel("email")}
-                className="accent-[#2B5B84]"
+                className="accent-ink-brown"
               />
-              Registered Email
+              Email
             </label>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-[#18181B]">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-black">
               <input
                 type="radio"
                 name="otpChannel"
                 value="sms"
                 checked={otpChannel === "sms"}
                 onChange={() => setOtpChannel("sms")}
-                className="accent-[#2B5B84]"
+                className="accent-ink-brown"
               />
-              Registered Mobile SMS
+              Mobile SMS
             </label>
           </div>
         )}
       </div>
 
       {error && (
-        <div className="rounded-[4px] border border-[#EAD5D2] bg-[#F9F1F0] px-3.5 py-2.5 text-xs text-[#8C3B32]">
+        <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
           {error}
         </div>
       )}
@@ -274,10 +258,10 @@ export function LawyerLoginForm() {
       <button
         type="submit"
         disabled={loading}
-        className="flex w-full items-center justify-center gap-2 rounded-[4px] bg-[#2B5B84] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#22496A] disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 rounded-lg bg-ink-brown px-4 py-2.5 text-sm font-medium text-offwhite transition-colors hover:bg-accent-brown-hover disabled:opacity-50"
       >
         <KeyRound className="h-4 w-4" />
-        {loading ? "Authenticating..." : "Sign In to Counsel Portal"}
+        {loading ? "Signing in..." : "Sign In"}
       </button>
     </form>
   );

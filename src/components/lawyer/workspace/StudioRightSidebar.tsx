@@ -79,28 +79,28 @@ export function StudioRightSidebar({
     appointments.find((a) => a.status !== "Completed") ?? appointments[0] ?? null;
 
   return (
-    <div className="flex h-full flex-col bg-[#F9F8F6]">
+    <div className="flex h-full flex-col bg-[#faf8f5]">
       {/* Top Strip: Verified Snippet + Collapse + Circular Avatar */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#E5E4E0] bg-[#FFFFFF] px-4 py-3">
+      <div className="flex items-center justify-between gap-2 border-b border-[#dfd7ca] bg-[#ffffff] px-4 py-3">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={onCollapse}
             aria-label="Collapse studio panel"
             title="Collapse Studio Panel"
-            className="rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] p-1 text-[#57534E] hover:bg-[#EFF4F8] hover:text-[#18181B]"
+            className="rounded-lg border border-[#dfd7ca] bg-[#faf8f5] p-1 text-[#6e5d53] hover:bg-[#f2ede4] hover:text-[#14110f]"
           >
             <PanelRightClose className="h-3.5 w-3.5" />
           </button>
           <div className="min-w-0">
-            <div className="truncate text-xs font-semibold text-[#18181B]">
+            <div className="truncate text-xs font-semibold text-[#14110f]">
               {displayName}
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-[#2D5A3C]">
+              <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-[#166534]">
                 VERIFIED
               </span>
-              <span className="font-mono text-[10px] text-[#57534E]">
+              <span className="font-mono text-[10px] text-[#6e5d53]">
                 {barEnrollmentNumber}
               </span>
             </div>
@@ -112,7 +112,7 @@ export function StudioRightSidebar({
           onClick={onOpenProfileModal}
           aria-label="Open Verified Profile Editor"
           title={`${displayName} · Edit Verified Profile`}
-          className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E5E4E0] bg-[#EFF4F8] text-xs font-semibold text-[#2B5B84] transition-colors hover:border-[#2B5B84]"
+          className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#dfd7ca] bg-[#f2ede4] text-xs font-semibold text-[#2c1e16] transition-colors hover:border-[#2c1e16]"
         >
           {avatarUrl && !avatarLoadError ? (
             /* eslint-disable-next-line @next/next/no-img-element */
@@ -143,8 +143,8 @@ export function StudioRightSidebar({
                   onClick={() => onSelectTool(item.key)}
                   className={`flex flex-col items-start gap-1.5 rounded-2xl border px-3 py-2.5 text-left transition-colors ${
                     active
-                      ? "border-[#2B5B84] bg-[#EFF4F8] text-[#2B5B84]"
-                      : "border-[#E5E4E0] bg-[#FFFFFF] text-[#18181B] hover:border-[#2B5B84]/50 hover:bg-[#EFF4F8]/40"
+                      ? "border-[#2c1e16] bg-[#f2ede4] text-[#2c1e16]"
+                      : "border-[#dfd7ca] bg-[#ffffff] text-[#14110f] hover:border-[#2c1e16]/50 hover:bg-[#f2ede4]/40"
                   }`}
                 >
                   <div className="flex items-center gap-1.5">
@@ -153,7 +153,7 @@ export function StudioRightSidebar({
                       {item.label}
                     </span>
                   </div>
-                  <span className="text-[10px] leading-snug text-[#57534E]">
+                  <span className="text-[10px] leading-snug text-[#6e5d53]">
                     {item.shortDesc}
                   </span>
                 </button>
@@ -168,16 +168,16 @@ export function StudioRightSidebar({
 
           <div className="space-y-2">
             {nextHearing && (
-              <div className="relative rounded-[6px] border border-[#E8DEC8] bg-[#F8F4EC] p-3">
+              <div className="relative rounded-xl border border-[#dfd7ca] bg-[#f2ede4] p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[#7C5824]">
+                    <div className="font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[#2c1e16]">
                       NEXT HEARING REMINDER
                     </div>
-                    <div className="mt-1 text-xs font-semibold text-[#18181B]">
+                    <div className="mt-1 text-xs font-semibold text-[#14110f]">
                       {formatTabularDate(nextHearing.date)} · {nextHearing.time}
                     </div>
-                    <div className="mt-0.5 truncate text-[11px] text-[#57534E]">
+                    <div className="mt-0.5 truncate text-[11px] text-[#6e5d53]">
                       {nextHearing.courtRoom} — {nextHearing.stage}
                     </div>
                   </div>
@@ -187,21 +187,21 @@ export function StudioRightSidebar({
                       setOpenMenuKey(openMenuKey === "hearing" ? null : "hearing")
                     }
                     aria-label="Next hearing actions"
-                    className="rounded-[4px] p-1 text-[#7C5824] hover:bg-[#FFFFFF]"
+                    className="rounded-lg p-1 text-[#2c1e16] hover:bg-[#ffffff]"
                   >
                     <MoreVertical className="h-3.5 w-3.5" />
                   </button>
                 </div>
 
                 {openMenuKey === "hearing" && (
-                  <div className="absolute right-3 top-9 z-20 w-40 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] py-1">
+                  <div className="absolute right-3 top-9 z-20 w-40 rounded-lg border border-[#dfd7ca] bg-[#ffffff] py-1">
                     <button
                       type="button"
                       onClick={() => {
                         setOpenMenuKey(null);
                         onSelectTool("hearings");
                       }}
-                      className="block w-full px-3 py-1.5 text-left text-xs text-[#18181B] hover:bg-[#EFF4F8]"
+                      className="block w-full px-3 py-1.5 text-left text-xs text-[#14110f] hover:bg-[#f2ede4]"
                     >
                       Open Hearings View
                     </button>
@@ -211,27 +211,27 @@ export function StudioRightSidebar({
             )}
 
             {nextAppointment && (
-              <div className="relative rounded-[6px] border border-[#E5E4E0] bg-[#FFFFFF] p-3">
+              <div className="relative rounded-xl border border-[#dfd7ca] bg-[#ffffff] p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#2B5B84]">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#2c1e16]">
                         APPOINTMENT
                       </span>
                       <span
-                        className={`rounded-[4px] border px-1.5 py-0.5 font-mono text-[9px] uppercase ${
+                        className={`rounded-lg border px-1.5 py-0.5 font-mono text-[9px] uppercase ${
                           nextAppointment.status === "Confirmed"
-                            ? "border-[#D7E3DB] bg-[#F0F5F1] text-[#2D5A3C]"
-                            : "border-[#E8DEC8] bg-[#F8F4EC] text-[#7C5824]"
+                            ? "border-[#a7f3d0] bg-[#ecfdf5] text-[#166534]"
+                            : "border-[#dfd7ca] bg-[#f2ede4] text-[#2c1e16]"
                         }`}
                       >
                         {nextAppointment.status}
                       </span>
                     </div>
-                    <div className="mt-1 truncate text-xs font-semibold text-[#18181B]">
+                    <div className="mt-1 truncate text-xs font-semibold text-[#14110f]">
                       {nextAppointment.title}
                     </div>
-                    <div className="mt-0.5 text-[11px] text-[#57534E]">
+                    <div className="mt-0.5 text-[11px] text-[#6e5d53]">
                       {formatTabularDate(nextAppointment.date)} · {nextAppointment.timeSlot}
                     </div>
                   </div>
@@ -246,21 +246,21 @@ export function StudioRightSidebar({
                       )
                     }
                     aria-label="Appointment actions"
-                    className="rounded-[4px] p-1 text-[#57534E] hover:bg-[#F9F8F6]"
+                    className="rounded-lg p-1 text-[#6e5d53] hover:bg-[#faf8f5]"
                   >
                     <MoreVertical className="h-3.5 w-3.5" />
                   </button>
                 </div>
 
                 {openMenuKey === `appt-${nextAppointment.id}` && (
-                  <div className="absolute right-3 top-9 z-20 w-44 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] py-1">
+                  <div className="absolute right-3 top-9 z-20 w-44 rounded-lg border border-[#dfd7ca] bg-[#ffffff] py-1">
                     <button
                       type="button"
                       onClick={() => {
                         setOpenMenuKey(null);
                         onSelectTool("appointments");
                       }}
-                      className="block w-full px-3 py-1.5 text-left text-xs text-[#18181B] hover:bg-[#EFF4F8]"
+                      className="block w-full px-3 py-1.5 text-left text-xs text-[#14110f] hover:bg-[#f2ede4]"
                     >
                       Open Scheduler
                     </button>
@@ -271,7 +271,7 @@ export function StudioRightSidebar({
                           setOpenMenuKey(null);
                           onConfirmAppointment(nextAppointment.id);
                         }}
-                        className="block w-full px-3 py-1.5 text-left text-xs text-[#2D5A3C] hover:bg-[#F0F5F1]"
+                        className="block w-full px-3 py-1.5 text-left text-xs text-[#166534] hover:bg-[#ecfdf5]"
                       >
                         Confirm Slot
                       </button>
@@ -284,17 +284,17 @@ export function StudioRightSidebar({
             {savedOutputs.map((out) => (
               <div
                 key={out.id}
-                className="relative rounded-[6px] border border-[#E5E4E0] bg-[#FFFFFF] p-3"
+                className="relative rounded-xl border border-[#dfd7ca] bg-[#ffffff] p-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#57534E]">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#6e5d53]">
                       SAVED BRIEF · {formatTabularDate(out.createdAt)}
                     </div>
-                    <div className="mt-1 text-xs font-semibold text-[#18181B]">
+                    <div className="mt-1 text-xs font-semibold text-[#14110f]">
                       {out.title}
                     </div>
-                    <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-[#57534E]">
+                    <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-[#6e5d53]">
                       {out.content}
                     </p>
                   </div>
@@ -307,21 +307,21 @@ export function StudioRightSidebar({
                       )
                     }
                     aria-label={`Actions for ${out.title}`}
-                    className="rounded-[4px] p-1 text-[#57534E] hover:bg-[#F9F8F6]"
+                    className="rounded-lg p-1 text-[#6e5d53] hover:bg-[#faf8f5]"
                   >
                     <MoreVertical className="h-3.5 w-3.5" />
                   </button>
                 </div>
 
                 {openMenuKey === `out-${out.id}` && (
-                  <div className="absolute right-3 top-9 z-20 w-40 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] py-1">
+                  <div className="absolute right-3 top-9 z-20 w-40 rounded-lg border border-[#dfd7ca] bg-[#ffffff] py-1">
                     <button
                       type="button"
                       onClick={() => {
                         setOpenMenuKey(null);
                         onCopyOutput(out.content);
                       }}
-                      className="block w-full px-3 py-1.5 text-left text-xs text-[#18181B] hover:bg-[#EFF4F8]"
+                      className="block w-full px-3 py-1.5 text-left text-xs text-[#14110f] hover:bg-[#f2ede4]"
                     >
                       Copy Brief
                     </button>
@@ -331,7 +331,7 @@ export function StudioRightSidebar({
                         setOpenMenuKey(null);
                         onSelectTool("ai_talk");
                       }}
-                      className="block w-full px-3 py-1.5 text-left text-xs text-[#18181B] hover:bg-[#EFF4F8]"
+                      className="block w-full px-3 py-1.5 text-left text-xs text-[#14110f] hover:bg-[#f2ede4]"
                     >
                       Open in AI Talk
                     </button>
@@ -341,7 +341,7 @@ export function StudioRightSidebar({
                         setOpenMenuKey(null);
                         onDeleteOutput(out.id);
                       }}
-                      className="block w-full px-3 py-1.5 text-left text-xs text-[#8C3B32] hover:bg-[#F9F1F0]"
+                      className="block w-full px-3 py-1.5 text-left text-xs text-[#991b1b] hover:bg-[#fef2f2]"
                     >
                       Remove Output
                     </button>

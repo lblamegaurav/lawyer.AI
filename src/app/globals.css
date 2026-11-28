@@ -1,51 +1,75 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #F9F8F6;
-  --bg-surface: #FFFFFF;
-  --border-hairline: #E5E4E0;
-  --ink-primary: #18181B;
-  --ink-secondary: #57534E;
-  --accent-primary: #2B5B84;
-  --accent-primary-hover: #22496A;
-  --accent-tint: #EFF4F8;
+  --bg-offwhite: #faf8f5;
+  --bg-beige: #f2ede4;
+  --bg-beige-dark: #e6dfd3;
+  --surface-white: #ffffff;
+  --ink-black: #14110f;
+  --ink-brown: #2c1e16;
+  --ink-muted: #6e5d53;
+  --border-warm: #dfd7ca;
+  --accent-brown: #3d281d;
+  --accent-brown-hover: #261811;
 
-  --status-active-fg: #2D5A3C;
-  --status-active-bg: #F0F5F1;
-  --status-pending-fg: #7C5824;
-  --status-pending-bg: #F8F4EC;
-  --status-rejected-fg: #8C3B32;
-  --status-rejected-bg: #F9F1F0;
+  /* Compatibility aliases for unified warm parchment palette */
+  --bg-canvas: var(--bg-offwhite);
+  --bg-surface: var(--surface-white);
+  --border-hairline: var(--border-warm);
+  --ink-primary: var(--ink-black);
+  --ink-secondary: var(--ink-muted);
+  --accent-primary: var(--ink-brown);
+  --accent-primary-hover: var(--accent-brown-hover);
+  --accent-tint: var(--bg-beige);
+
+  --status-active-fg: #166534;
+  --status-active-bg: #ecfdf5;
+  --status-pending-fg: #2c1e16;
+  --status-pending-bg: #f2ede4;
+  --status-rejected-fg: #991b1b;
+  --status-rejected-bg: #fef2f2;
 }
 
 @theme inline {
-  --color-background: var(--bg-canvas);
-  --color-foreground: var(--ink-primary);
-  --color-surface: var(--bg-surface);
-  --color-border: var(--border-hairline);
-  --color-muted: var(--ink-secondary);
-  --color-accent: var(--accent-primary);
-  --color-accent-tint: var(--accent-tint);
-  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --color-offwhite: var(--bg-offwhite);
+  --color-beige: var(--bg-beige);
+  --color-beige-dark: var(--bg-beige-dark);
+  --color-surface-white: var(--surface-white);
+  --color-ink-black: var(--ink-black);
+  --color-ink-brown: var(--ink-brown);
+  --color-ink-muted: var(--ink-muted);
+  --color-border-warm: var(--border-warm);
+  --color-accent-brown: var(--accent-brown);
+  --color-accent-brown-hover: var(--accent-brown-hover);
+
+  --color-background: var(--bg-offwhite);
+  --color-foreground: var(--ink-black);
+  --color-surface: var(--surface-white);
+  --color-border: var(--border-warm);
+  --color-muted: var(--ink-muted);
+  --color-accent: var(--ink-brown);
+  --color-accent-tint: var(--bg-beige);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 * {
-  border-color: var(--border-hairline);
+  border-color: var(--border-warm);
 }
 
 html,
 body {
-  background-color: var(--bg-canvas);
-  color: var(--ink-primary);
+  background-color: var(--bg-offwhite);
+  color: var(--ink-black);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {
-  background-color: #EFF4F8;
-  color: #18181B;
+  background-color: var(--bg-beige);
+  color: var(--ink-black);
 }
 
 input:focus-visible,
@@ -53,6 +77,6 @@ select:focus-visible,
 textarea:focus-visible,
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid #2B5B84;
+  outline: 2px solid #2c1e16;
   outline-offset: 1px;
 }

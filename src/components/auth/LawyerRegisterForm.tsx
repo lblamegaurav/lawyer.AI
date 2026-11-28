@@ -304,9 +304,9 @@ export function LawyerRegisterForm() {
     <form onSubmit={handleSubmit} className="space-y-8">
       {/* SECTION 01 / IDENTITY & CONTACT */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between border-b border-[#E5E4E0] pb-2">
+        <div className="flex items-center justify-between border-b border-[#dfd7ca] pb-2">
           <MicroLabel>01 / IDENTITY & CONTACT</MicroLabel>
-          <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#57534E]">
+          <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#6e5d53]">
             OTP REQUIRED
           </span>
         </div>
@@ -314,9 +314,9 @@ export function LawyerRegisterForm() {
         <div>
           <label
             htmlFor="reg-fullname"
-            className="mb-1.5 block text-xs font-medium text-[#18181B]"
+            className="mb-1.5 block text-xs font-medium text-[#14110f]"
           >
-            Full Name <span className="text-[#57534E]">(Exact match as per Bar Council Certificate)</span>
+            Full Name <span className="text-[#6e5d53]">(Exact match as per Bar Council Certificate)</span>
           </label>
           <input
             id="reg-fullname"
@@ -325,18 +325,18 @@ export function LawyerRegisterForm() {
             onChange={(e) => setFullName(e.target.value)}
             placeholder="e.g., Advocate Aarav Sharma"
             required
-            className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#18181B] placeholder:text-[#A8A29E]"
+            className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3.5 py-2.5 text-sm text-[#14110f] placeholder:text-[#6e5d53]"
           />
         </div>
 
         {/* Email + 6-digit OTP */}
-        <div className="rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] p-3.5 space-y-2.5">
+        <div className="rounded-lg border border-[#dfd7ca] bg-[#faf8f5] p-3.5 space-y-2.5">
           <div className="flex items-center justify-between">
-            <label htmlFor="reg-email" className="text-xs font-medium text-[#18181B]">
+            <label htmlFor="reg-email" className="text-xs font-medium text-[#14110f]">
               Email Address
             </label>
             {emailOtp.verified && (
-              <span className="inline-flex items-center gap-1 rounded-[4px] border border-[#D7E3DB] bg-[#F0F5F1] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-[#2D5A3C]">
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[#a7f3d0] bg-[#ecfdf5] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-[#166534]">
                 <Check className="h-3 w-3" /> VERIFIED
               </span>
             )}
@@ -350,14 +350,14 @@ export function LawyerRegisterForm() {
               placeholder="counsel@chambers.in"
               required
               disabled={emailOtp.verified}
-              className="flex-1 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-2 text-sm text-[#18181B] placeholder:text-[#A8A29E] disabled:bg-[#F3F2EE]"
+              className="flex-1 rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-2 text-sm text-[#14110f] placeholder:text-[#6e5d53] disabled:bg-[#f2ede4]"
             />
             {!emailOtp.verified && (
               <button
                 type="button"
                 onClick={() => handleSendOtp("email")}
                 disabled={emailOtp.sending || emailOtp.cooldown > 0}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#2B5B84] hover:bg-[#EFF4F8] disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-2 text-xs font-medium text-[#2c1e16] hover:bg-[#f2ede4] disabled:opacity-50"
               >
                 <Send className="h-3 w-3" />
                 {emailOtp.sending
@@ -373,7 +373,7 @@ export function LawyerRegisterForm() {
           {emailOtp.sent && !emailOtp.verified && (
             <div className="space-y-2 pt-1">
               {emailOtp.devOtpPreview && (
-                <div className="rounded-[4px] border border-[#E5E4E0] bg-[#EFF4F8] px-3 py-1.5 font-mono text-[11px] text-[#2B5B84]">
+                <div className="rounded-lg border border-[#dfd7ca] bg-[#f2ede4] px-3 py-1.5 font-mono text-[11px] text-[#2c1e16]">
                   LOCAL DEV PREVIEW OTP: <span className="font-semibold tracking-widest">{emailOtp.devOtpPreview}</span>
                 </div>
               )}
@@ -390,30 +390,30 @@ export function LawyerRegisterForm() {
                     }))
                   }
                   placeholder="6-digit Email OTP"
-                  className="w-40 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 font-mono text-xs tracking-[0.2em] text-[#18181B]"
+                  className="w-40 rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 font-mono text-xs tracking-[0.2em] text-[#14110f]"
                 />
                 <button
                   type="button"
                   onClick={() => handleVerifyOtp("email")}
                   disabled={emailOtp.verifying || emailOtp.code.length !== 6}
-                  className="rounded-[4px] bg-[#2B5B84] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#22496A] disabled:opacity-50"
+                  className="rounded-lg bg-[#2c1e16] px-3 py-1.5 text-xs font-medium text-[#ffffff] hover:bg-[#261811] disabled:opacity-50"
                 >
                   {emailOtp.verifying ? "Verifying..." : "Verify Email"}
                 </button>
               </div>
             </div>
           )}
-          {emailOtp.error && <p className="text-xs text-[#8C3B32]">{emailOtp.error}</p>}
+          {emailOtp.error && <p className="text-xs text-[#991b1b]">{emailOtp.error}</p>}
         </div>
 
         {/* Mobile + 6-digit OTP */}
-        <div className="rounded-[4px] border border-[#E5E4E0] bg-[#F9F8F6] p-3.5 space-y-2.5">
+        <div className="rounded-lg border border-[#dfd7ca] bg-[#faf8f5] p-3.5 space-y-2.5">
           <div className="flex items-center justify-between">
-            <label htmlFor="reg-mobile" className="text-xs font-medium text-[#18181B]">
+            <label htmlFor="reg-mobile" className="text-xs font-medium text-[#14110f]">
               Mobile Number (India +91)
             </label>
             {mobileOtp.verified && (
-              <span className="inline-flex items-center gap-1 rounded-[4px] border border-[#D7E3DB] bg-[#F0F5F1] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-[#2D5A3C]">
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[#a7f3d0] bg-[#ecfdf5] px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-[#166534]">
                 <Check className="h-3 w-3" /> VERIFIED
               </span>
             )}
@@ -427,14 +427,14 @@ export function LawyerRegisterForm() {
               placeholder="+91 98765 43210"
               required
               disabled={mobileOtp.verified}
-              className="flex-1 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-2 text-sm text-[#18181B] placeholder:text-[#A8A29E] disabled:bg-[#F3F2EE]"
+              className="flex-1 rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-2 text-sm text-[#14110f] placeholder:text-[#6e5d53] disabled:bg-[#f2ede4]"
             />
             {!mobileOtp.verified && (
               <button
                 type="button"
                 onClick={() => handleSendOtp("sms")}
                 disabled={mobileOtp.sending || mobileOtp.cooldown > 0}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#2B5B84] hover:bg-[#EFF4F8] disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-2 text-xs font-medium text-[#2c1e16] hover:bg-[#f2ede4] disabled:opacity-50"
               >
                 <Send className="h-3 w-3" />
                 {mobileOtp.sending
@@ -450,7 +450,7 @@ export function LawyerRegisterForm() {
           {mobileOtp.sent && !mobileOtp.verified && (
             <div className="space-y-2 pt-1">
               {mobileOtp.devOtpPreview && (
-                <div className="rounded-[4px] border border-[#E5E4E0] bg-[#EFF4F8] px-3 py-1.5 font-mono text-[11px] text-[#2B5B84]">
+                <div className="rounded-lg border border-[#dfd7ca] bg-[#f2ede4] px-3 py-1.5 font-mono text-[11px] text-[#2c1e16]">
                   LOCAL DEV PREVIEW OTP: <span className="font-semibold tracking-widest">{mobileOtp.devOtpPreview}</span>
                 </div>
               )}
@@ -467,26 +467,26 @@ export function LawyerRegisterForm() {
                     }))
                   }
                   placeholder="6-digit SMS OTP"
-                  className="w-40 rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3 py-1.5 font-mono text-xs tracking-[0.2em] text-[#18181B]"
+                  className="w-40 rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3 py-1.5 font-mono text-xs tracking-[0.2em] text-[#14110f]"
                 />
                 <button
                   type="button"
                   onClick={() => handleVerifyOtp("sms")}
                   disabled={mobileOtp.verifying || mobileOtp.code.length !== 6}
-                  className="rounded-[4px] bg-[#2B5B84] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#22496A] disabled:opacity-50"
+                  className="rounded-lg bg-[#2c1e16] px-3 py-1.5 text-xs font-medium text-[#ffffff] hover:bg-[#261811] disabled:opacity-50"
                 >
                   {mobileOtp.verifying ? "Verifying..." : "Verify Mobile"}
                 </button>
               </div>
             </div>
           )}
-          {mobileOtp.error && <p className="text-xs text-[#8C3B32]">{mobileOtp.error}</p>}
+          {mobileOtp.error && <p className="text-xs text-[#991b1b]">{mobileOtp.error}</p>}
         </div>
 
         <div>
           <label
             htmlFor="reg-password"
-            className="mb-1.5 block text-xs font-medium text-[#18181B]"
+            className="mb-1.5 block text-xs font-medium text-[#14110f]"
           >
             Account Password
           </label>
@@ -499,9 +499,9 @@ export function LawyerRegisterForm() {
             required
             minLength={8}
             autoComplete="new-password"
-            className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#18181B] placeholder:text-[#A8A29E]"
+            className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3.5 py-2.5 text-sm text-[#14110f] placeholder:text-[#6e5d53]"
           />
-          <p className="mt-1 text-[11px] text-[#57534E]">
+          <p className="mt-1 text-[11px] text-[#6e5d53]">
             Must include uppercase, lowercase, digit, and special character.
           </p>
         </div>
@@ -509,9 +509,9 @@ export function LawyerRegisterForm() {
 
       {/* SECTION 02 / OFFICIAL BAR CREDENTIALS (INDIA) */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between border-b border-[#E5E4E0] pb-2">
+        <div className="flex items-center justify-between border-b border-[#dfd7ca] pb-2">
           <MicroLabel>02 / OFFICIAL BAR CREDENTIALS (INDIA)</MicroLabel>
-          <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#57534E]">
+          <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#6e5d53]">
             UNIQUE REGISTRY LOCK
           </span>
         </div>
@@ -519,7 +519,7 @@ export function LawyerRegisterForm() {
         <div>
           <label
             htmlFor="reg-bar-council"
-            className="mb-1.5 block text-xs font-medium text-[#18181B]"
+            className="mb-1.5 block text-xs font-medium text-[#14110f]"
           >
             State Bar Council
           </label>
@@ -527,7 +527,7 @@ export function LawyerRegisterForm() {
             id="reg-bar-council"
             value={stateBarCouncil}
             onChange={(e) => setStateBarCouncil(e.target.value)}
-            className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#18181B]"
+            className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3.5 py-2.5 text-sm text-[#14110f]"
           >
             {INDIAN_STATE_BAR_COUNCILS.map((council) => (
               <option key={council} value={council}>
@@ -541,7 +541,7 @@ export function LawyerRegisterForm() {
           <div>
             <label
               htmlFor="reg-bar-number"
-              className="mb-1.5 block text-xs font-medium text-[#18181B]"
+              className="mb-1.5 block text-xs font-medium text-[#14110f]"
             >
               Bar Enrollment Number
             </label>
@@ -552,14 +552,14 @@ export function LawyerRegisterForm() {
               onChange={(e) => setBarEnrollmentNumber(e.target.value.toUpperCase())}
               placeholder="UP/04512/2019"
               required
-              className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3.5 py-2.5 font-mono text-sm uppercase text-[#18181B] placeholder:text-[#A8A29E]"
+              className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3.5 py-2.5 font-mono text-sm uppercase text-[#14110f] placeholder:text-[#6e5d53]"
             />
           </div>
 
           <div>
             <label
               htmlFor="reg-enrollment-year"
-              className="mb-1.5 block text-xs font-medium text-[#18181B]"
+              className="mb-1.5 block text-xs font-medium text-[#14110f]"
             >
               Year of Enrollment
             </label>
@@ -571,7 +571,7 @@ export function LawyerRegisterForm() {
               value={yearOfEnrollment}
               onChange={(e) => setYearOfEnrollment(e.target.value)}
               required
-              className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3.5 py-2.5 font-mono text-sm text-[#18181B]"
+              className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3.5 py-2.5 font-mono text-sm text-[#14110f]"
             />
           </div>
         </div>
@@ -579,7 +579,7 @@ export function LawyerRegisterForm() {
         <div>
           <label
             htmlFor="reg-cop-number"
-            className="mb-1.5 block text-xs font-medium text-[#18181B]"
+            className="mb-1.5 block text-xs font-medium text-[#14110f]"
           >
             AIBE / Certificate of Practice (COP) Number
           </label>
@@ -590,34 +590,34 @@ export function LawyerRegisterForm() {
             onChange={(e) => setCopNumber(e.target.value.toUpperCase())}
             placeholder="COP/UP/2020/09124"
             required
-            className="w-full rounded-[4px] border border-[#E5E4E0] bg-[#FFFFFF] px-3.5 py-2.5 font-mono text-sm uppercase text-[#18181B] placeholder:text-[#A8A29E]"
+            className="w-full rounded-lg border border-[#dfd7ca] bg-[#ffffff] px-3.5 py-2.5 font-mono text-sm uppercase text-[#14110f] placeholder:text-[#6e5d53]"
           />
         </div>
       </section>
 
       {/* SECTION 03 / VERIFICATION DOCUMENTS */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between border-b border-[#E5E4E0] pb-2">
+        <div className="flex items-center justify-between border-b border-[#dfd7ca] pb-2">
           <MicroLabel>03 / VERIFICATION DOCUMENTS</MicroLabel>
-          <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.08em] text-[#57534E]">
-            <Lock className="h-3 w-3" /> PRIVATE ENCRYPTED VAULT
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#6e5d53]">
+            <Lock className="h-3 w-3" /> Private Upload
           </span>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label className="flex cursor-pointer flex-col justify-between rounded-[4px] border border-dashed border-[#D5D3CD] bg-[#F9F8F6] p-4 transition-colors hover:border-[#2B5B84] hover:bg-[#EFF4F8]/40">
+          <label className="flex cursor-pointer flex-col justify-between rounded-lg border border-dashed border-[#dfd7ca] bg-[#faf8f5] p-4 transition-colors hover:border-[#2c1e16] hover:bg-[#f2ede4]/40">
             <div className="space-y-1">
               <MicroLabel>DOCUMENT 01 · BAR ID / COP</MicroLabel>
-              <p className="text-xs font-medium text-[#18181B]">
+              <p className="text-xs font-medium text-[#14110f]">
                 State Bar Council ID Card or Certificate of Practice
               </p>
-              <p className="text-[11px] text-[#57534E]">PDF, JPG, or PNG · Max 5 MB</p>
+              <p className="text-[11px] text-[#6e5d53]">PDF, JPG, or PNG · Max 5 MB</p>
             </div>
-            <div className="mt-3 flex items-center gap-2 text-xs font-medium text-[#2B5B84]">
+            <div className="mt-3 flex items-center gap-2 text-xs font-medium text-[#2c1e16]">
               {barDocument ? (
                 <>
-                  <FileCheck2 className="h-4 w-4 text-[#2D5A3C]" />
-                  <span className="truncate text-[#2D5A3C]">{barDocument.name}</span>
+                  <FileCheck2 className="h-4 w-4 text-[#166534]" />
+                  <span className="truncate text-[#166534]">{barDocument.name}</span>
                 </>
               ) : (
                 <>
@@ -640,19 +640,19 @@ export function LawyerRegisterForm() {
             />
           </label>
 
-          <label className="flex cursor-pointer flex-col justify-between rounded-[4px] border border-dashed border-[#D5D3CD] bg-[#F9F8F6] p-4 transition-colors hover:border-[#2B5B84] hover:bg-[#EFF4F8]/40">
+          <label className="flex cursor-pointer flex-col justify-between rounded-lg border border-dashed border-[#dfd7ca] bg-[#faf8f5] p-4 transition-colors hover:border-[#2c1e16] hover:bg-[#f2ede4]/40">
             <div className="space-y-1">
               <MicroLabel>DOCUMENT 02 · GOVT PHOTO ID</MicroLabel>
-              <p className="text-xs font-medium text-[#18181B]">
+              <p className="text-xs font-medium text-[#14110f]">
                 Aadhaar Card, PAN Card, or Voter ID
               </p>
-              <p className="text-[11px] text-[#57534E]">PDF, JPG, or PNG · Max 5 MB</p>
+              <p className="text-[11px] text-[#6e5d53]">PDF, JPG, or PNG · Max 5 MB</p>
             </div>
-            <div className="mt-3 flex items-center gap-2 text-xs font-medium text-[#2B5B84]">
+            <div className="mt-3 flex items-center gap-2 text-xs font-medium text-[#2c1e16]">
               {govtIdDocument ? (
                 <>
-                  <FileCheck2 className="h-4 w-4 text-[#2D5A3C]" />
-                  <span className="truncate text-[#2D5A3C]">{govtIdDocument.name}</span>
+                  <FileCheck2 className="h-4 w-4 text-[#166534]" />
+                  <span className="truncate text-[#166534]">{govtIdDocument.name}</span>
                 </>
               ) : (
                 <>
@@ -678,7 +678,7 @@ export function LawyerRegisterForm() {
       </section>
 
       {formError && (
-        <div className="rounded-[4px] border border-[#EAD5D2] bg-[#F9F1F0] px-4 py-3 text-xs leading-relaxed text-[#8C3B32]">
+        <div className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-xs leading-relaxed text-[#991b1b]">
           {formError}
         </div>
       )}
@@ -686,7 +686,7 @@ export function LawyerRegisterForm() {
       <button
         type="submit"
         disabled={submitting}
-        className="w-full rounded-[4px] bg-[#2B5B84] px-4 py-3 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#22496A] disabled:opacity-50"
+        className="w-full rounded-lg bg-[#2c1e16] px-4 py-3 text-sm font-medium text-[#ffffff] transition-colors hover:bg-[#261811] disabled:opacity-50"
       >
         {submitting
           ? "Validating & Submitting Verification Dossier..."
