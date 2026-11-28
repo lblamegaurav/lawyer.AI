@@ -97,7 +97,7 @@ export function StudioRightSidebar({
               {displayName}
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-[#166534]">
+              <span className="font-mono text-[9px] font-medium uppercase tracking-[0.08em] text-[#166534]">
                 VERIFIED
               </span>
               <span className="font-mono text-[10px] text-[#6e5d53]">
@@ -130,10 +130,10 @@ export function StudioRightSidebar({
 
       {/* Scrollable Body: Studio Grid + Outputs */}
       <div className="flex-1 overflow-y-auto p-4 space-y-5">
-        {/* 2-Column Rounded Pill Studio Feature Grid */}
+        {/* 2-Column Clean Icon-Above-Label Studio Feature Grid */}
         <section className="space-y-2.5">
           <MicroLabel>STUDIO TOOLS</MicroLabel>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             {WORKSPACE_TOOLS.map((item) => {
               const active = activeTool === item.key;
               return (
@@ -141,20 +141,15 @@ export function StudioRightSidebar({
                   key={item.key}
                   type="button"
                   onClick={() => onSelectTool(item.key)}
-                  className={`flex flex-col items-start gap-1.5 rounded-2xl border px-3 py-2.5 text-left transition-colors ${
+                  className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border px-3 py-3.5 text-center transition-colors ${
                     active
                       ? "border-[#2c1e16] bg-[#f2ede4] text-[#2c1e16]"
-                      : "border-[#dfd7ca] bg-[#ffffff] text-[#14110f] hover:border-[#2c1e16]/50 hover:bg-[#f2ede4]/40"
+                      : "border-[#dfd7ca] bg-[#ffffff] text-[#14110f] hover:border-[#2c1e16]/50 hover:bg-[#f2ede4]/45"
                   }`}
                 >
-                  <div className="flex items-center gap-1.5">
-                    <ToolIcon tool={item.key} />
-                    <span className="text-xs font-semibold leading-tight">
-                      {item.label}
-                    </span>
-                  </div>
-                  <span className="text-[10px] leading-snug text-[#6e5d53]">
-                    {item.shortDesc}
+                  <ToolIcon tool={item.key} />
+                  <span className="text-xs font-medium leading-tight">
+                    {item.label}
                   </span>
                 </button>
               );
@@ -166,19 +161,21 @@ export function StudioRightSidebar({
         <section className="space-y-2.5">
           <MicroLabel>CASE OUTPUTS &amp; NEXT ACTIONS</MicroLabel>
 
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {nextHearing && (
-              <div className="relative rounded-xl border border-[#dfd7ca] bg-[#f2ede4] p-3">
+              <div className="relative rounded-xl border border-[#dfd7ca] bg-[#ffffff] p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[#2c1e16]">
-                      NEXT HEARING REMINDER
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-semibold text-[#14110f]">
+                        Hearing:
+                      </span>
+                      <span className="rounded bg-[#f2ede4] px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase text-[#2c1e16]">
+                        {nextHearing.status}
+                      </span>
                     </div>
-                    <div className="mt-1 text-xs font-semibold text-[#14110f]">
+                    <div className="mt-1 font-mono text-[11px] text-[#6e5d53]">
                       {formatTabularDate(nextHearing.date)} · {nextHearing.time}
-                    </div>
-                    <div className="mt-0.5 truncate text-[11px] text-[#6e5d53]">
-                      {nextHearing.courtRoom} — {nextHearing.stage}
                     </div>
                   </div>
                   <button
@@ -187,14 +184,14 @@ export function StudioRightSidebar({
                       setOpenMenuKey(openMenuKey === "hearing" ? null : "hearing")
                     }
                     aria-label="Next hearing actions"
-                    className="rounded-lg p-1 text-[#2c1e16] hover:bg-[#ffffff]"
+                    className="rounded-lg p-1 text-[#6e5d53] hover:bg-[#faf8f5]"
                   >
                     <MoreVertical className="h-3.5 w-3.5" />
                   </button>
                 </div>
 
                 {openMenuKey === "hearing" && (
-                  <div className="absolute right-3 top-9 z-20 w-40 rounded-lg border border-[#dfd7ca] bg-[#ffffff] py-1">
+                  <div className="absolute right-3 top-9 z-20 w-40 rounded-lg border border-[#dfd7ca] bg-[#ffffff] py-1 shadow-sm">
                     <button
                       type="button"
                       onClick={() => {
@@ -214,12 +211,12 @@ export function StudioRightSidebar({
               <div className="relative rounded-xl border border-[#dfd7ca] bg-[#ffffff] p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#2c1e16]">
-                        APPOINTMENT
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="truncate text-xs font-semibold text-[#14110f] max-w-[110px]">
+                        {nextAppointment.title}
                       </span>
                       <span
-                        className={`rounded-lg border px-1.5 py-0.5 font-mono text-[9px] uppercase ${
+                        className={`rounded border px-1.5 py-0.5 font-mono text-[9px] uppercase ${
                           nextAppointment.status === "Confirmed"
                             ? "border-[#a7f3d0] bg-[#ecfdf5] text-[#166534]"
                             : "border-[#dfd7ca] bg-[#f2ede4] text-[#2c1e16]"
@@ -228,11 +225,9 @@ export function StudioRightSidebar({
                         {nextAppointment.status}
                       </span>
                     </div>
-                    <div className="mt-1 truncate text-xs font-semibold text-[#14110f]">
-                      {nextAppointment.title}
-                    </div>
-                    <div className="mt-0.5 text-[11px] text-[#6e5d53]">
-                      {formatTabularDate(nextAppointment.date)} · {nextAppointment.timeSlot}
+                    <div className="mt-1 font-mono text-[11px] text-[#6e5d53]">
+                      {formatTabularDate(nextAppointment.date)} ·{" "}
+                      {nextAppointment.timeSlot}
                     </div>
                   </div>
 
@@ -253,7 +248,7 @@ export function StudioRightSidebar({
                 </div>
 
                 {openMenuKey === `appt-${nextAppointment.id}` && (
-                  <div className="absolute right-3 top-9 z-20 w-44 rounded-lg border border-[#dfd7ca] bg-[#ffffff] py-1">
+                  <div className="absolute right-3 top-9 z-20 w-44 rounded-lg border border-[#dfd7ca] bg-[#ffffff] py-1 shadow-sm">
                     <button
                       type="button"
                       onClick={() => {
@@ -291,10 +286,10 @@ export function StudioRightSidebar({
                     <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#6e5d53]">
                       SAVED BRIEF · {formatTabularDate(out.createdAt)}
                     </div>
-                    <div className="mt-1 text-xs font-semibold text-[#14110f]">
+                    <div className="mt-1 truncate text-xs font-semibold text-[#14110f]">
                       {out.title}
                     </div>
-                    <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-[#6e5d53]">
+                    <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#6e5d53]">
                       {out.content}
                     </p>
                   </div>
@@ -314,7 +309,7 @@ export function StudioRightSidebar({
                 </div>
 
                 {openMenuKey === `out-${out.id}` && (
-                  <div className="absolute right-3 top-9 z-20 w-40 rounded-lg border border-[#dfd7ca] bg-[#ffffff] py-1">
+                  <div className="absolute right-3 top-9 z-20 w-40 rounded-lg border border-[#dfd7ca] bg-[#ffffff] py-1 shadow-sm">
                     <button
                       type="button"
                       onClick={() => {

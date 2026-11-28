@@ -59,6 +59,7 @@ export function CaseWorkspaceClient({
   const [extractingDocId, setExtractingDocId] = useState<string | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(false);
   const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [talkSummaryLoading, setTalkSummaryLoading] = useState(false);
 
   const [readingDoc, setReadingDoc] = useState<CaseDocumentRecord | null>(null);
   const [attachOpen, setAttachOpen] = useState(false);
@@ -195,6 +196,33 @@ export function CaseWorkspaceClient({
       }));
     } finally {
       setAnalysisLoading(false);
+    }
+  }
+
+  async function handleGenerateTalkSummary(regenerate: boolean) {
+    setTalkSummaryLoading(true);
+    try {
+      const res = await fetch(
+        `/api/lawyer/cases/${initialCase.id}/summarize-talk`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ regenerate }),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error ?? "Failed to summarize conversations.");
+        return;
+      }
+      setWorkspace((prev) => ({
+        ...prev,
+        ai_talk_summary: data.summary,
+        ai_talk_summary_updated_at: data.updatedAt,
+      }));
+      showToast("Conversation & AI summary updated");
+    } finally {
+      setTalkSummaryLoading(false);
     }
   }
 
@@ -353,10 +381,13 @@ export function CaseWorkspaceClient({
               onClearFocusedDoc={() => setFocusedDocName(null)}
               aiOverview={workspace.ai_overview}
               aiAnalysis={workspace.ai_analysis}
+              aiTalkSummary={workspace.ai_talk_summary}
               overviewLoading={overviewLoading}
               analysisLoading={analysisLoading}
+              talkSummaryLoading={talkSummaryLoading}
               onGenerateOverview={handleGenerateOverview}
               onGenerateAnalysis={handleGenerateAnalysis}
+              onGenerateTalkSummary={handleGenerateTalkSummary}
               onSendPrompt={handleAiPrompt}
               onOpenDocumentByTitle={handleOpenDocumentByTitle}
               onSaveToOutputs={async (title, content) =>

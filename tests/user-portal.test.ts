@@ -5,7 +5,11 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AuthenticatedClientUser } from "@/lib/auth/user-session";
 import { getLawyerShowcaseCases } from "@/lib/cases/showcase";
-import { applyWorkspaceMutation, getCaseWorkspaceBundle } from "@/lib/cases/workspace";
+import {
+  applyWorkspaceMutation,
+  generateUnifiedTalkSummary,
+  getCaseWorkspaceBundle,
+} from "@/lib/cases/workspace";
 import { makeDefaultProfile, mutateLocalDb } from "@/lib/local-store/db";
 import { validateUploadedCaseAttachment } from "@/lib/security/file-validation";
 import {
@@ -239,5 +243,81 @@ describe("User Portal Per-Account Isolation, Live Lawyer Sync & Ask AI", () => {
 
     expect((await listClientAiConversations(userA.id)).length).toBe(1);
     expect((await listClientAiConversations(userB.id)).length).toBe(0);
+
+    // Unified Talk Summary aggregates Direct Client Chat + Client Ask AI + Counsel AI Chat + Client Docs
+    const talkSummary = await generateUnifiedTalkSummary({
+      lawyerProfileId: profile.id,
+      caseId: created.id,
+      regenerate: true,
+    });
+    expect(talkSummary).not.toBeNull();
+    expect(talkSummary?.summary).toContain(created.caseRef);
+    expect(talkSummary?.summary).toContain("RTGS_Receipt.txt");
+    expect(talkSummary?.summary).toContain("Received your Notice_To_Landlord.txt");
+    expect(talkSummary?.summary).toContain("What documents should I prepare?");
+    expect(talkSummary?.summary).not.toContain("confirmed for 4 PM");
+
+    // Verify Intake-Queue case (unassigned initially even with >1 lawyer) syncs ALL uploaded user files when claimed
+    const lawyer2Id = crypto.randomUUID();
+    const profile2 = makeDefaultProfile({
+      userId: lawyer2Id,
+      stateBarCouncil: "Bar Council of Maharashtra & Goa",
+      barEnrollmentNumber: `MH/${Math.floor(1000 + Math.random() * 8999)}/2020`,
+      copNumber: `COP/MH/${Math.floor(10000 + Math.random() * 89999)}`,
+      yearOfEnrollment: 2020,
+    });
+    profile2.verification_status = "active";
+    await mutateLocalDb((db) => {
+      db.users.push({
+        id: lawyer2Id,
+        full_name: "Adv. Meera Iyer",
+        email: `meera.${lawyer2Id.slice(0, 6)}@chambers.in`,
+        mobile_number: "+919822223333",
+        role: "lawyer",
+        email_verified: true,
+        mobile_verified: true,
+        created_at: new Date().toISOString(),
+        password_hash: "scrypt:00:00",
+      });
+      db.lawyer_profiles.push(profile2);
+    });
+
+    const queueAttachment = await validateUploadedCaseAttachment(
+      new File(["Signed cheque bounce memo and bank slip."], "Cheque_Return_Memo.txt", {
+        type: "text/plain",
+      })
+    );
+    const queuedCase = await createClientUserCase({
+      clientUser: userB,
+      input: {
+        title: "Cheque Dishonour Section 138 Filing",
+        description: "Cheque of INR 4.5L returned with Insufficient Funds endorsement.",
+        category: "Civil Litigation",
+        selectedLawyerProfileId: null,
+        answers: [],
+      },
+      attachments: [queueAttachment],
+    });
+    // Simulate User B uploading a second file before lawyer claims ledger
+    const queueExtra = await validateUploadedCaseAttachment(
+      new File(["Demand notice postal tracking proof."], "Postal_Tracking.txt", {
+        type: "text/plain",
+      })
+    );
+    await addClientCaseDocument({
+      clientUser: userB,
+      caseId: queuedCase.id,
+      validated: queueExtra,
+    });
+
+    const claimedLedger = await getLawyerShowcaseCases(profile2.id);
+    expect(claimedLedger.some((c) => c.id === queuedCase.id)).toBe(true);
+    const claimedBundle = await getCaseWorkspaceBundle(profile2.id, queuedCase.id);
+    expect(
+      claimedBundle?.documents.some((d) => d.title === "Cheque_Return_Memo.txt")
+    ).toBe(true);
+    expect(
+      claimedBundle?.documents.some((d) => d.title === "Postal_Tracking.txt")
+    ).toBe(true);
   });
 });

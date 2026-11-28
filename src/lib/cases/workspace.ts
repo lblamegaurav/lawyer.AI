@@ -6,6 +6,7 @@ import type {
   CaseClientMessage,
   CaseDocumentRecord,
   CaseWorkspaceState,
+  ClientAiConversationRecord,
 } from "@/lib/cases/types";
 import {
   buildCaseDocumentsSeed,
@@ -70,17 +71,22 @@ export async function getCaseWorkspaceBundle(
 
   if (!isSupabaseConfigured()) {
     return mutateLocalDb((db) => {
-      let docs = db.case_documents.filter(
-        (d) => d.case_id === caseId && d.lawyer_profile_id === lawyerProfileId
-      );
+      // Load ALL documents belonging to this verified-owned case (including any client uploads)
+      let docs = db.case_documents.filter((d) => d.case_id === caseId);
+      for (const d of docs) {
+        if (!d.lawyer_profile_id) {
+          d.lawyer_profile_id = lawyerProfileId;
+        }
+      }
       if (docs.length === 0) {
         docs = buildCaseDocumentsSeed(ownedCase, lawyerProfileId);
         db.case_documents.push(...docs);
       }
 
-      let workspace = db.case_workspaces.find(
-        (w) => w.case_id === caseId && w.lawyer_profile_id === lawyerProfileId
-      );
+      let workspace = db.case_workspaces.find((w) => w.case_id === caseId);
+      if (workspace && !workspace.lawyer_profile_id) {
+        workspace.lawyer_profile_id = lawyerProfileId;
+      }
       if (!workspace) {
         workspace = buildCaseWorkspaceSeed(ownedCase, lawyerProfileId, docs);
         db.case_workspaces.push(workspace);
@@ -100,13 +106,11 @@ export async function getCaseWorkspaceBundle(
       .from("case_documents")
       .select("*")
       .eq("case_id", caseId)
-      .eq("lawyer_profile_id", lawyerProfileId)
       .order("created_at", { ascending: true }),
     adminClient
       .from("case_workspaces")
       .select("*")
       .eq("case_id", caseId)
-      .eq("lawyer_profile_id", lawyerProfileId)
       .maybeSingle(),
   ]);
 
@@ -175,15 +179,16 @@ export async function toggleCaseDocumentSelection(
   docId: string,
   selectedForAi: boolean
 ): Promise<CaseDocumentRecord | null> {
+  const ownedCase = await getOwnedCaseRecord(lawyerProfileId, caseId);
+  if (!ownedCase) return null;
+
   if (!isSupabaseConfigured()) {
     return mutateLocalDb((db) => {
       const target = db.case_documents.find(
-        (d) =>
-          d.id === docId &&
-          d.case_id === caseId &&
-          d.lawyer_profile_id === lawyerProfileId
+        (d) => d.id === docId && d.case_id === caseId
       );
       if (!target) return null;
+      if (!target.lawyer_profile_id) target.lawyer_profile_id = lawyerProfileId;
       target.selected_for_ai = selectedForAi;
       target.updated_at = new Date().toISOString();
       return { ...target };
@@ -193,10 +198,9 @@ export async function toggleCaseDocumentSelection(
   const adminClient = createSupabaseAdminClient();
   const { data, error } = await adminClient
     .from("case_documents")
-    .update({ selected_for_ai: selectedForAi })
+    .update({ selected_for_ai: selectedForAi, lawyer_profile_id: lawyerProfileId })
     .eq("id", docId)
     .eq("case_id", caseId)
-    .eq("lawyer_profile_id", lawyerProfileId)
     .select("*")
     .maybeSingle();
 
@@ -565,25 +569,30 @@ function buildDeterministicAiAnalysis(params: {
 async function maybeGenerateWithGemini(params: {
   caseItem: CaseShowcaseRecord;
   selectedDocs: CaseDocumentRecord[];
+  workspace: CaseWorkspaceState;
   prompt: string;
   history: CaseAiMessage[];
   focusedDocumentName?: string;
 }): Promise<{ content: string; citations: string[] } | null> {
-  if (
-    process.env.VITEST === "true" ||
-    !isGeminiConfigured() ||
-    params.selectedDocs.length === 0
-  ) {
+  if (process.env.VITEST === "true" || !isGeminiConfigured()) {
     return null;
   }
 
   try {
-    const contextBlock = params.selectedDocs
-      .map(
-        (d) =>
-          `=== FILE: ${d.title} (${d.source_tag}) ===\n${d.content_text}`
-      )
-      .join("\n\n");
+    const contextBlock =
+      params.selectedDocs.length > 0
+        ? params.selectedDocs
+            .map(
+              (d) =>
+                `=== FILE: ${d.title} (${d.source_tag}) ===\n${d.content_text}`
+            )
+            .join("\n\n")
+        : "No individual source files checked; rely on Case Summary and Direct Client Chat below.";
+
+    const clientTalkBlock = params.workspace.client_messages
+      .filter((m) => !m.deletedForLawyer && !m.deletedForEveryone)
+      .map((m) => `[${m.sender.toUpperCase()} - ${m.senderName}]: ${m.body}`)
+      .join("\n");
 
     const historyText = params.history
       .slice(-30)
@@ -604,11 +613,11 @@ async function maybeGenerateWithGemini(params: {
     const fullPrompt = `You are LexVerify AI Counsel Assistant inside a verified Indian advocate's workspace.
 
 STRICT RULES:
-1. Analyze the complete text of all selected sources thoroughly without artificial length restrictions or summarizing away key legal facts.
-2. Distinguish client-supplied allegations from documentary evidence.
+1. Reply naturally, clearly, and thoroughly without artificial word or length limits. If the counsel greets you or asks to summarize all talks/documents, answer directly and helpfully anchored in the case record.
+2. Analyze the complete text of all selected sources and client-lawyer conversations below.
 3. Highlight discrepancies, timelines, statutory obligations, or missing proof clearly.
 4. Do NOT fabricate statutes, dates, or case law.
-5. Cite source filenames cleanly using [Source: ExactFilename].${focusNote}
+5. Cite source filenames cleanly using [Source: ExactFilename] whenever referring to a file.${focusNote}
 
 CASE: ${params.caseItem.case_ref} | ${params.caseItem.title} | ${params.caseItem.court_level}
 CLIENT: ${params.caseItem.client_name} (${params.caseItem.client_city})
@@ -617,7 +626,10 @@ SUMMARY: ${params.caseItem.summary}${qaBlock}
 SELECTED SOURCES (FULL CONTENT):
 ${contextBlock}
 
-PREVIOUS CHAT:
+DIRECT CLIENT–LAWYER TALK:
+${clientTalkBlock || "No direct messages yet."}
+
+PREVIOUS AI TALK:
 ${historyText || "None"}
 
 COUNSEL QUESTION:
@@ -663,6 +675,7 @@ export async function runCaseAiConversation(params: {
   const geminiReply = await maybeGenerateWithGemini({
     caseItem: bundle.caseItem,
     selectedDocs,
+    workspace: bundle.workspace,
     prompt: params.prompt,
     history: bundle.workspace.ai_messages,
     focusedDocumentName: params.focusedDocumentName,
@@ -1104,12 +1117,12 @@ export async function extractOwnedCaseDocument(params: {
   if (!isSupabaseConfigured()) {
     return mutateLocalDb((db) => {
       const target = db.case_documents.find(
-        (d) =>
-          d.id === params.docId &&
-          d.case_id === params.caseId &&
-          d.lawyer_profile_id === params.lawyerProfileId
+        (d) => d.id === params.docId && d.case_id === params.caseId
       );
       if (!target) return null;
+      if (!target.lawyer_profile_id) {
+        target.lawyer_profile_id = params.lawyerProfileId;
+      }
       target.content_text = extractedText;
       target.extraction_status = status;
       target.extraction_error = errMsg;
@@ -1123,6 +1136,7 @@ export async function extractOwnedCaseDocument(params: {
   const { data } = await adminClient
     .from("case_documents")
     .update({
+      lawyer_profile_id: params.lawyerProfileId,
       content_text: extractedText,
       extraction_status: status,
       extraction_error: errMsg,
@@ -1130,9 +1144,134 @@ export async function extractOwnedCaseDocument(params: {
     })
     .eq("id", params.docId)
     .eq("case_id", params.caseId)
-    .eq("lawyer_profile_id", params.lawyerProfileId)
     .select("*")
     .maybeSingle();
 
   return (data as CaseDocumentRecord | null) ?? null;
+}
+
+export async function generateUnifiedTalkSummary(params: {
+  lawyerProfileId: string;
+  caseId: string;
+  regenerate?: boolean;
+}): Promise<{ summary: string; updatedAt: string } | null> {
+  const bundle = await getCaseWorkspaceBundle(params.lawyerProfileId, params.caseId);
+  if (!bundle) return null;
+
+  if (!params.regenerate && bundle.workspace.ai_talk_summary) {
+    return {
+      summary: bundle.workspace.ai_talk_summary,
+      updatedAt:
+        bundle.workspace.ai_talk_summary_updated_at ?? bundle.workspace.updated_at,
+    };
+  }
+
+  let clientAiThreads: ClientAiConversationRecord[] = [];
+  if (!isSupabaseConfigured()) {
+    const db = await readLocalDb();
+    clientAiThreads = db.client_ai_conversations.filter(
+      (c) => c.case_id === params.caseId
+    );
+  } else {
+    const adminClient = createSupabaseAdminClient();
+    const { data } = await adminClient
+      .from("client_ai_conversations")
+      .select("*")
+      .eq("case_id", params.caseId)
+      .order("updated_at", { ascending: true });
+    clientAiThreads = (data ?? []) as ClientAiConversationRecord[];
+  }
+
+  const directTalkLines = bundle.workspace.client_messages
+    .filter((m) => !m.deletedForLawyer && !m.deletedForEveryone)
+    .map(
+      (m) =>
+        `[${m.createdAt.slice(0, 16)}] ${m.sender.toUpperCase()} (${m.senderName}): ${m.body}` +
+        (m.attachmentTitle ? ` [Attached: ${m.attachmentTitle}]` : "")
+    );
+
+  const lawyerAiLines = bundle.workspace.ai_messages.map(
+    (m) =>
+      `[${m.createdAt.slice(0, 16)}] ${m.role === "user" ? "COUNSEL" : "GEMINI_COUNSEL_BOT"}: ${m.content}`
+  );
+
+  const clientBotLines = clientAiThreads.flatMap((conv) =>
+    conv.messages.map(
+      (m) =>
+        `[${m.createdAt.slice(0, 16)}] ${m.role === "user" ? "CLIENT_ASK_AI" : "CLIENT_AI_BOT"}: ${m.content}`
+    )
+  );
+
+  const fullContext = buildCaseFullContextString(bundle);
+
+  let summary = "";
+  if (isGeminiConfigured() && process.env.VITEST !== "true") {
+    const prompt = `Produce a clear, structured "Unified User & AI Conversation Summary" for the assigned Indian advocate combining EVERY conversation thread across Direct Client–Lawyer Talk, Client–AI Bot Questions, Counsel–Gemini Research Chat, and Client Uploaded Documents.
+
+Use these 5 crisp headings:
+1. Client Concerns & Direct Chat Takeaways
+2. Questions Client Asked the AI Bot
+3. Counsel–Gemini Research Highlights
+4. Shared Documents Referenced in Talk
+5. Agreed Actions, Hearings & Pending Next Steps
+
+=== CASE & DOCUMENTS CONTEXT ===
+${fullContext}
+
+=== DIRECT CLIENT–LAWYER CHAT (${directTalkLines.length} messages) ===
+${directTalkLines.join("\n") || "No direct messages yet."}
+
+=== COUNSEL–GEMINI AI CHAT (${lawyerAiLines.length} messages) ===
+${lawyerAiLines.join("\n") || "No counsel AI messages yet."}
+
+=== CLIENT–AI BOT CHAT (${clientBotLines.length} messages) ===
+${clientBotLines.join("\n") || "No client AI bot queries yet."}`;
+
+    summary = await generateGeminiText(prompt, 60000);
+  } else {
+    summary = [
+      `UNIFIED TALK & AI SUMMARY · ${bundle.caseItem.case_ref}`,
+      "",
+      `1. Client–Lawyer Direct Talk (${directTalkLines.length} message(s)):`,
+      directTalkLines.slice(-6).join("\n") || "No direct messages recorded yet.",
+      "",
+      `2. Client–AI Bot Topics (${clientBotLines.length} message(s)):`,
+      clientBotLines.slice(-6).join("\n") || "No client AI bot queries yet.",
+      "",
+      `3. Counsel–Gemini Chat (${lawyerAiLines.length} message(s)):`,
+      lawyerAiLines.slice(-4).join("\n") || "No AI research prompts yet.",
+      "",
+      `4. Shared Client Resources (${bundle.documents.filter((d) => d.source_tag === "Client Upload").length}):`,
+      bundle.documents
+        .filter((d) => d.source_tag === "Client Upload")
+        .map((d) => `• ${d.title}`)
+        .join("\n") || "None uploaded yet.",
+      "",
+      "5. Next Scheduled Actions:",
+      `• Hearings: ${bundle.workspace.hearings.length} | Appointments: ${bundle.workspace.appointments.length}`,
+    ].join("\n");
+  }
+
+  const nowIso = new Date().toISOString();
+  if (!isSupabaseConfigured()) {
+    await mutateLocalDb((db) => {
+      const ws = db.case_workspaces.find((w) => w.case_id === params.caseId);
+      if (ws) {
+        ws.ai_talk_summary = summary;
+        ws.ai_talk_summary_updated_at = nowIso;
+        ws.updated_at = nowIso;
+      }
+    });
+  } else {
+    const adminClient = createSupabaseAdminClient();
+    await adminClient
+      .from("case_workspaces")
+      .update({
+        ai_talk_summary: summary,
+        ai_talk_summary_updated_at: nowIso,
+      })
+      .eq("case_id", params.caseId);
+  }
+
+  return { summary, updatedAt: nowIso };
 }

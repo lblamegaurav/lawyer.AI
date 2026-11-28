@@ -154,6 +154,8 @@ export interface CaseWorkspaceState {
   ai_overview_updated_at?: string | null;
   ai_analysis?: string | null;
   ai_analysis_updated_at?: string | null;
+  ai_talk_summary?: string | null;
+  ai_talk_summary_updated_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -164,9 +166,9 @@ export const WORKSPACE_TOOLS: Array<{
   shortDesc: string;
 }> = [
   { key: "ai_talk", label: "AI Talk", shortDesc: "Source-cited counsel brief" },
-  { key: "direct_talk", label: "Direct User Talk", shortDesc: "Client thread & receipts" },
+  { key: "direct_talk", label: "Direct Talk", shortDesc: "Client thread & receipts" },
   { key: "records", label: "Records", shortDesc: "Filings & private scratchpad" },
   { key: "results", label: "Results", shortDesc: "Court orders & copies" },
   { key: "hearings", label: "Hearings", shortDesc: "Dates, bench & action items" },
-  { key: "appointments", label: "Schedule Appointments", shortDesc: "Chambers & video slots" },
+  { key: "appointments", label: "Appointments", shortDesc: "Chambers & video slots" },
 ];

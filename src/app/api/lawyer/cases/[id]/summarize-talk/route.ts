@@ -1,0 +1,36 @@
+import { NextRequest, NextResponse } from "next/server";
+import { formatGeminiError } from "@/lib/ai/gemini";
+import { authorizeActiveLawyerForCase } from "@/lib/cases/route-auth";
+import { generateUnifiedTalkSummary } from "@/lib/cases/workspace";
+
+export async function POST(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await context.params;
+    const auth = await authorizeActiveLawyerForCase(id);
+    if (!auth.ok) return auth.response;
+
+    const body = (await request.json().catch(() => ({}))) as {
+      regenerate?: boolean;
+    };
+
+    const result = await generateUnifiedTalkSummary({
+      lawyerProfileId: auth.lawyerCtx.profile.id,
+      caseId: auth.caseId,
+      regenerate: Boolean(body?.regenerate),
+    });
+
+    if (!result) {
+      return NextResponse.json({ error: "Case record not found." }, { status: 404 });
+    }
+
+    return NextResponse.json(result);
+  } catch (err) {
+    return NextResponse.json(
+      { error: formatGeminiError(err) },
+      { status: 500 }
+    );
+  }
+}

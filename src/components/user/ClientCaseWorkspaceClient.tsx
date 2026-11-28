@@ -32,7 +32,7 @@ import { PortalHeader } from "@/components/ui/PortalHeader";
 import { formatTabularDate, formatTimeShort } from "@/lib/ui/format";
 
 const CLIENT_AI_CHIPS = [
-  "Summarize my case status in simple words",
+  "Summarize all my chat messages, uploaded documents, hearings, and orders",
   "Explain the latest court order or hearing update",
   "What documents should I upload or keep ready next?",
   "What questions should I ask my advocate?",

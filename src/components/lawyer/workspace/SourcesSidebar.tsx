@@ -3,12 +3,9 @@
 import Link from "next/link";
 import {
   ArrowLeft,
-  FileText,
-  Image as ImageIcon,
   PanelLeftClose,
   Plus,
   Sparkles,
-  StickyNote,
 } from "lucide-react";
 import type { CaseDocumentRecord } from "@/lib/cases/types";
 
@@ -35,7 +32,7 @@ export function SourcesSidebar({
 }) {
   return (
     <div className="flex h-full flex-col bg-[#faf8f5]">
-      <div className="border-b border-[#dfd7ca] bg-[#ffffff] px-4 py-3.5 space-y-2.5">
+      <div className="border-b border-[#dfd7ca] bg-[#ffffff] px-4 py-3.5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <Link
             href="/dashboard"
@@ -56,17 +53,14 @@ export function SourcesSidebar({
         </div>
 
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-[#14110f]">Sources</span>
-            <span className="rounded bg-[#f2ede4] px-2 py-0.5 text-[11px] font-medium text-[#2c1e16]">
-              {selectedCount}/{documents.length}
-            </span>
-          </div>
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#14110f]">
+            SOURCES ({selectedCount}/{documents.length})
+          </span>
 
           <button
             type="button"
             onClick={onOpenAttach}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#dfd7ca] bg-[#f2ede4] px-2.5 py-1 text-[11px] font-medium text-[#2c1e16] hover:bg-[#e6dfd3]"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#dfd7ca] bg-[#faf8f5] px-2.5 py-1 text-[11px] font-medium text-[#2c1e16] hover:bg-[#f2ede4]"
           >
             <Plus className="h-3 w-3" />
             Add
@@ -74,24 +68,23 @@ export function SourcesSidebar({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
+      <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5">
         {documents.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#dfd7ca] bg-[#ffffff] p-4 text-center text-xs text-[#6e5d53]">
-            No documents attached yet.
+          <div className="rounded-xl border border-dashed border-[#dfd7ca] bg-[#ffffff] p-5 text-center text-xs text-[#6e5d53]">
+            No client uploads or notes yet.
           </div>
         ) : (
           documents.map((doc) => {
             const isFocused = focusedDocName === doc.title;
-            const status = doc.extraction_status ?? "completed";
             return (
               <div
                 key={doc.id}
-                className={`rounded-xl border p-3 transition-colors ${
+                className={`rounded-xl border p-3.5 transition-colors ${
                   isFocused
                     ? "border-[#2c1e16] bg-[#f2ede4]"
                     : doc.selected_for_ai
-                    ? "border-[#2c1e16]/35 bg-[#ffffff]"
-                    : "border-[#dfd7ca] bg-[#ffffff]/70"
+                    ? "border-[#dfd7ca] bg-[#ffffff] hover:border-[#2c1e16]/50"
+                    : "border-[#dfd7ca]/70 bg-[#ffffff]/65"
                 }`}
               >
                 <div className="flex items-start gap-2.5">
@@ -100,51 +93,26 @@ export function SourcesSidebar({
                     checked={Boolean(doc.selected_for_ai)}
                     onChange={(e) => onToggleDocument(doc.id, e.target.checked)}
                     aria-label={`Include ${doc.title} in AI context`}
-                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#2c1e16]"
+                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#2c1e16] rounded"
                   />
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      {doc.doc_type === "image" ? (
-                        <ImageIcon className="h-3.5 w-3.5 shrink-0 text-[#2c1e16]" />
-                      ) : doc.doc_type === "note" ? (
-                        <StickyNote className="h-3.5 w-3.5 shrink-0 text-[#2c1e16]" />
-                      ) : (
-                        <FileText className="h-3.5 w-3.5 shrink-0 text-[#2c1e16]" />
-                      )}
+                  <div className="min-w-0 flex-1 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-xs font-semibold text-[#14110f]">
                         {doc.title}
                       </span>
+                      {doc.source_tag === "Client Upload" && (
+                        <span className="shrink-0 rounded border border-[#dfd7ca] bg-[#f2ede4] px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase text-[#2c1e16]">
+                          Client
+                        </span>
+                      )}
                     </div>
 
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={`rounded px-1.5 py-0.5 text-[9px] font-medium uppercase ${
-                          doc.source_tag === "Client Upload"
-                            ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                            : "bg-[#f2ede4] text-[#2c1e16] border border-[#dfd7ca]"
-                        }`}
-                      >
-                        {doc.source_tag}
-                      </span>
-                      <span
-                        className={`rounded px-1.5 py-0.5 text-[9px] font-medium ${
-                          status === "completed"
-                            ? "bg-emerald-50 text-emerald-700"
-                            : status === "failed"
-                            ? "bg-red-50 text-red-700"
-                            : "bg-amber-50 text-amber-700"
-                        }`}
-                      >
-                        {status}
-                      </span>
-                    </div>
-
-                    <div className="mt-2.5 flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => onOpenDocument(doc)}
-                        className="rounded-md border border-[#dfd7ca] bg-[#faf8f5] px-2 py-1 text-[11px] font-medium text-[#2c1e16] hover:bg-[#f2ede4]"
+                        className="rounded-lg border border-[#dfd7ca] bg-[#faf8f5] px-2.5 py-1 text-[11px] font-medium text-[#2c1e16] transition-colors hover:bg-[#f2ede4]"
                       >
                         Open
                       </button>
@@ -152,10 +120,10 @@ export function SourcesSidebar({
                         type="button"
                         disabled={extractingDocId === doc.id}
                         onClick={() => onAnalyzeDocument(doc)}
-                        className="inline-flex items-center gap-1 rounded-md bg-[#2c1e16] px-2 py-1 text-[11px] font-medium text-[#faf8f5] hover:bg-[#261811] disabled:opacity-55"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#2c1e16] px-2.5 py-1 text-[11px] font-medium text-[#faf8f5] transition-colors hover:bg-[#261811] disabled:opacity-55"
                       >
                         <Sparkles className="h-2.5 w-2.5" />
-                        {extractingDocId === doc.id ? "Extracting..." : "Analyze"}
+                        {extractingDocId === doc.id ? "Analyzing..." : "Analyze"}
                       </button>
                     </div>
                   </div>

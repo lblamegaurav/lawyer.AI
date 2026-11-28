@@ -1289,6 +1289,22 @@ async function maybeAskGeminiForClient(params: {
               .join("\n")
         );
       }
+
+      const activeDirectMsgs = params.caseRecord.messages.filter(
+        (m) => !m.deletedForEveryone && !m.deletedForClient
+      );
+      if (activeDirectMsgs.length > 0) {
+        contextParts.push(
+          "DIRECT CLIENT–ADVOCATE MESSAGES:\n" +
+            activeDirectMsgs
+              .map(
+                (m) =>
+                  `[${m.createdAt.slice(0, 16)}] ${m.sender === "client" ? "Client" : m.senderName}: ${m.body}` +
+                  (m.attachmentTitle ? ` (File: ${m.attachmentTitle})` : "")
+              )
+              .join("\n")
+        );
+      }
     }
 
     if (params.docRecord) {
