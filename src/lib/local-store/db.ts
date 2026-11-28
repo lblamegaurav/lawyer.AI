@@ -4,6 +4,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
 import type {
+  CaseShowcaseRecord,
   JurisdictionPair,
   LawyerDocumentMeta,
   LawyerProfileRecord,
@@ -67,6 +68,7 @@ export interface LocalRegistryDb {
   users: LocalUserRow[];
   lawyer_profiles: LawyerProfileRecord[];
   lawyer_documents: LocalDocumentRow[];
+  cases_showcase: CaseShowcaseRecord[];
   admin_audit_logs: LocalAuditLogRow[];
   otp_verifications: LocalOtpRow[];
   admin_login_attempts: LocalAdminAttemptRow[];
@@ -88,6 +90,7 @@ const EMPTY_DB: LocalRegistryDb = {
   users: [],
   lawyer_profiles: [],
   lawyer_documents: [],
+  cases_showcase: [],
   admin_audit_logs: [],
   otp_verifications: [],
   admin_login_attempts: [],
@@ -111,6 +114,7 @@ export async function readLocalDb(): Promise<LocalRegistryDb> {
     users: parsed.users ?? [],
     lawyer_profiles: parsed.lawyer_profiles ?? [],
     lawyer_documents: parsed.lawyer_documents ?? [],
+    cases_showcase: parsed.cases_showcase ?? [],
     admin_audit_logs: parsed.admin_audit_logs ?? [],
     otp_verifications: parsed.otp_verifications ?? [],
     admin_login_attempts: parsed.admin_login_attempts ?? [],
@@ -270,12 +274,19 @@ export function makeDefaultProfile(params: {
     resubmitted_at: null,
     preferred_states: [] as string[],
     preferred_jurisdictions: [] as JurisdictionPair[],
-    court_levels: [] as string[],
-    case_categories: [] as string[],
-    consultation_mode: null,
-    languages_spoken: [] as string[],
+    court_levels: ["High Court", "District Court"],
+    case_categories: ["Civil Litigation", "Criminal Defense"],
+    consultation_mode: "both",
+    languages_spoken: ["English", "Hindi"],
     office_city: null,
     bio: null,
+    avatar_storage_path: null,
+    session_fee_inr: 2500,
+    availability_days: ["Mon", "Tue", "Wed", "Thu", "Fri"],
+    availability_slot: "Full Chamber Hours (10:00 AM – 06:00 PM)",
+    education: null,
+    rating: 4.8,
+    clients_served: 250,
     created_at: now,
     updated_at: now,
   };

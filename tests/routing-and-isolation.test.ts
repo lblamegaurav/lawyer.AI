@@ -43,10 +43,11 @@ describe("Status Routing, RBAC Isolation & Zero Public Admin Exposure", () => {
       "src/components/auth/AuthPalette.tsx",
       "src/components/auth/LawyerLoginForm.tsx",
       "src/components/auth/LawyerRegisterForm.tsx",
-      "src/components/lawyer/DashboardSidebar.tsx",
+      "src/components/lawyer/VerifiedDashboardClient.tsx",
+      "src/components/lawyer/CaseLedger.tsx",
+      "src/components/lawyer/ProfileEditorModal.tsx",
       "src/components/lawyer/VerificationPendingDossier.tsx",
       "src/components/lawyer/VerificationRejectedForm.tsx",
-      "src/components/lawyer/EditProfileForm.tsx",
     ];
 
     for (const rel of publicFiles) {

@@ -1,9 +1,5 @@
 import { z } from "zod";
-import {
-  CASE_CATEGORIES,
-  COURT_LEVEL_TIERS,
-  LANGUAGES_SPOKEN,
-} from "@/lib/constants/legal-data";
+import { AVAILABILITY_DAYS } from "@/lib/constants/legal-data";
 
 export const jurisdictionPairSchema = z.object({
   state: z.string().trim().min(2).max(80),
@@ -11,8 +7,8 @@ export const jurisdictionPairSchema = z.object({
 });
 
 /**
- * Strictly whitelisted editable practice fields.
- * `.strict()` rejects any attempt to submit locked credentials or status fields.
+ * Strictly whitelisted editable practice & modal profile fields.
+ * `.strict()` rejects any attempt to submit locked credentials, stats, or status fields.
  */
 export const profileUpdateSchema = z
   .object({
@@ -21,31 +17,45 @@ export const profileUpdateSchema = z
       .max(20, "Select up to 20 states."),
     preferredJurisdictions: z
       .array(jurisdictionPairSchema)
-      .max(40, "Select up to 40 specific court jurisdictions."),
+      .max(40, "Select up to 40 specific court jurisdictions.")
+      .optional(),
     courtLevels: z
-      .array(z.enum(COURT_LEVEL_TIERS))
+      .array(z.string().trim().min(2).max(80))
       .min(1, "Select at least one court level.")
-      .max(4),
+      .max(6),
     caseCategories: z
-      .array(z.enum(CASE_CATEGORIES))
-      .min(1, "Select at least one case category.")
-      .max(7),
-    consultationMode: z.enum(["in_person", "video", "both"]),
+      .array(z.string().trim().min(2).max(60))
+      .min(1, "Add at least one case category / skill tag.")
+      .max(15, "Maximum 15 skill tags allowed."),
+    consultationMode: z.enum(["in_person", "video", "both"]).optional(),
     languagesSpoken: z
-      .array(z.enum(LANGUAGES_SPOKEN))
-      .min(1, "Select at least one spoken language.")
-      .max(13),
+      .array(z.string().trim().min(2).max(40))
+      .min(1, "Add at least one spoken language.")
+      .max(15),
     officeCity: z
       .string()
       .trim()
-      .min(2, "Enter your primary chamber / office city.")
+      .min(2, "Enter your chamber / office city.")
       .max(100),
     bio: z
       .string()
       .trim()
-      .min(30, "Professional bio must be at least 30 characters.")
-      .max(2000, "Professional bio cannot exceed 2000 characters."),
+      .min(10, "Bio must be at least 10 characters.")
+      .max(500, "Bio cannot exceed 500 characters."),
+    sessionFeeInr: z
+      .union([z.coerce.number().int().min(0).max(500000), z.null()])
+      .optional(),
+    availabilityDays: z
+      .array(z.enum(AVAILABILITY_DAYS))
+      .max(7)
+      .optional(),
+    availabilitySlot: z.string().trim().max(80).nullable().optional(),
+    education: z.string().trim().max(180).nullable().optional(),
   })
   .strict();
 
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;
+
+export const showcaseStatusUpdateSchema = z.object({
+  status: z.enum(["new_inquiry", "active", "closed"]),
+});

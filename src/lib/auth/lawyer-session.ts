@@ -10,6 +10,7 @@ import {
 } from "@/lib/local-store/db";
 
 export type VerificationStatus = "pending" | "active" | "rejected" | "suspended";
+export type CaseShowcaseStatus = "new_inquiry" | "active" | "closed";
 
 export interface JurisdictionPair {
   state: string;
@@ -51,6 +52,13 @@ export interface LawyerProfileRecord {
   languages_spoken: string[];
   office_city: string | null;
   bio: string | null;
+  avatar_storage_path?: string | null;
+  session_fee_inr?: number | null;
+  availability_days?: string[];
+  availability_slot?: string | null;
+  education?: string | null;
+  rating?: number;
+  clients_served?: number;
   created_at: string;
   updated_at: string;
 }
@@ -62,6 +70,24 @@ export interface LawyerDocumentMeta {
   mime_type: "application/pdf" | "image/jpeg" | "image/png";
   file_size_bytes: number;
   uploaded_at: string;
+}
+
+export interface CaseShowcaseRecord {
+  id: string;
+  lawyer_profile_id: string | null;
+  case_ref: string;
+  title: string;
+  client_name: string;
+  client_city: string;
+  practice_area: string;
+  received_at: string;
+  court_level: string;
+  status: CaseShowcaseStatus;
+  summary: string;
+  key_facts: string[];
+  is_showcase: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface LawyerContext {

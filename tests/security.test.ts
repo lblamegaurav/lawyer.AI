@@ -9,7 +9,9 @@ import {
   verifyScryptPassword,
 } from "@/lib/security/crypto";
 import {
+  MAX_AVATAR_BYTES,
   MAX_DOCUMENT_BYTES,
+  validateUploadedAvatar,
   validateUploadedDocument,
 } from "@/lib/security/file-validation";
 import {
@@ -103,6 +105,15 @@ describe("Cryptographic & File Security Controls", () => {
       type: "application/pdf",
     });
     await expect(validateUploadedDocument(oversized, "Bar ID")).rejects.toThrow(/5 MB/i);
+
+    // Profile avatar enforces 2 MB limit and JPG/PNG only (rejects PDF even with valid PDF magic bytes)
+    await expect(validateUploadedAvatar(realPdf)).rejects.toThrow(/signature/i);
+    const oversizedAvatar = new File([Buffer.alloc(MAX_AVATAR_BYTES + 1)], "avatar.png", {
+      type: "image/png",
+    });
+    await expect(validateUploadedAvatar(oversizedAvatar)).rejects.toThrow(/2 MB/i);
+    const validAvatar = await validateUploadedAvatar(realPng);
+    expect(validAvatar.mimeType).toBe("image/png");
   });
 
   it("enforces 30-minute idle expiration and separate secret verification on admin JWTs", async () => {

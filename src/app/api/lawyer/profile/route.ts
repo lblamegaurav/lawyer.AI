@@ -95,19 +95,35 @@ export async function PATCH(request: Request) {
           return {
             status: 403,
             error:
-              "Practice preferences can only be updated after Bar verification is active.",
+              "Profile preferences can only be updated after Bar verification is active.",
             profile: null,
           };
         }
 
         profile.preferred_states = input.preferredStates;
-        profile.preferred_jurisdictions = input.preferredJurisdictions;
+        if (input.preferredJurisdictions !== undefined) {
+          profile.preferred_jurisdictions = input.preferredJurisdictions;
+        }
         profile.court_levels = input.courtLevels;
         profile.case_categories = input.caseCategories;
-        profile.consultation_mode = input.consultationMode;
+        if (input.consultationMode !== undefined) {
+          profile.consultation_mode = input.consultationMode;
+        }
         profile.languages_spoken = input.languagesSpoken;
         profile.office_city = input.officeCity;
         profile.bio = input.bio;
+        if (input.sessionFeeInr !== undefined) {
+          profile.session_fee_inr = input.sessionFeeInr;
+        }
+        if (input.availabilityDays !== undefined) {
+          profile.availability_days = input.availabilityDays;
+        }
+        if (input.availabilitySlot !== undefined) {
+          profile.availability_slot = input.availabilitySlot;
+        }
+        if (input.education !== undefined) {
+          profile.education = input.education;
+        }
         profile.updated_at = new Date().toISOString();
 
         return { status: 200, error: null, profile };
@@ -132,23 +148,42 @@ export async function PATCH(request: Request) {
 
     if (existingProfile.verification_status !== "active") {
       return NextResponse.json(
-        { error: "Practice preferences can only be updated after Bar verification is active." },
+        { error: "Profile preferences can only be updated after Bar verification is active." },
         { status: 403 }
       );
     }
 
+    const updatePayload: Record<string, unknown> = {
+      preferred_states: input.preferredStates,
+      court_levels: input.courtLevels,
+      case_categories: input.caseCategories,
+      languages_spoken: input.languagesSpoken,
+      office_city: input.officeCity,
+      bio: input.bio,
+    };
+
+    if (input.preferredJurisdictions !== undefined) {
+      updatePayload.preferred_jurisdictions = input.preferredJurisdictions;
+    }
+    if (input.consultationMode !== undefined) {
+      updatePayload.consultation_mode = input.consultationMode;
+    }
+    if (input.sessionFeeInr !== undefined) {
+      updatePayload.session_fee_inr = input.sessionFeeInr;
+    }
+    if (input.availabilityDays !== undefined) {
+      updatePayload.availability_days = input.availabilityDays;
+    }
+    if (input.availabilitySlot !== undefined) {
+      updatePayload.availability_slot = input.availabilitySlot;
+    }
+    if (input.education !== undefined) {
+      updatePayload.education = input.education;
+    }
+
     const { data: updated, error: updateErr } = await adminClient
       .from("lawyer_profiles")
-      .update({
-        preferred_states: input.preferredStates,
-        preferred_jurisdictions: input.preferredJurisdictions,
-        court_levels: input.courtLevels,
-        case_categories: input.caseCategories,
-        consultation_mode: input.consultationMode,
-        languages_spoken: input.languagesSpoken,
-        office_city: input.officeCity,
-        bio: input.bio,
-      })
+      .update(updatePayload)
       .eq("id", existingProfile.id)
       .eq("verification_status", "active")
       .select("*")
@@ -156,7 +191,7 @@ export async function PATCH(request: Request) {
 
     if (updateErr || !updated) {
       return NextResponse.json(
-        { error: "Failed to save practice preferences." },
+        { error: "Failed to save profile preferences." },
         { status: 500 }
       );
     }

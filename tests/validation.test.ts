@@ -6,7 +6,11 @@ import {
   strongPasswordSchema,
   yearOfEnrollmentSchema,
 } from "@/lib/validation/auth";
-import { profileUpdateSchema } from "@/lib/validation/profile";
+import {
+  profileUpdateSchema,
+  showcaseStatusUpdateSchema,
+} from "@/lib/validation/profile";
+import { DEFAULT_SHOWCASE_CASES } from "@/lib/constants/legal-data";
 
 describe("Bar Credentials & Identity Validation", () => {
   it("normalizes and validates Indian Bar Enrollment Numbers", () => {
@@ -45,24 +49,36 @@ describe("Bar Credentials & Identity Validation", () => {
     expect(strongPasswordSchema.safeParse("Str0ng@Pass").success).toBe(true);
   });
 
-  it("strictly rejects attempts to mutate locked identity fields in profileUpdateSchema", () => {
+  it("strictly rejects attempts to mutate locked identity fields or system metrics in profileUpdateSchema", () => {
     const validPayload = {
       preferredStates: ["Delhi", "Uttar Pradesh"],
       preferredJurisdictions: [
         { state: "Delhi", court: "Delhi High Court" },
         { state: "Uttar Pradesh", court: "Allahabad High Court" },
       ],
-      courtLevels: ["High Courts"],
-      caseCategories: ["Corporate/Startup", "Civil Litigation"],
+      courtLevels: ["High Court"],
+      caseCategories: ["Corporate", "Civil Litigation"],
       consultationMode: "both" as const,
       languagesSpoken: ["English", "Hindi"],
-      officeCity: "New Delhi",
+      officeCity: "Greater Noida, UP",
       bio: "Advocate practicing corporate, commercial, and civil litigation before High Courts.",
+      sessionFeeInr: 3500,
+      availabilityDays: ["Mon", "Wed", "Fri"] as const,
+      availabilitySlot: "Full Chamber Hours (10:00 AM – 06:00 PM)",
+      education: "LL.B., Campus Law Centre, DU",
     };
 
     expect(profileUpdateSchema.safeParse(validPayload).success).toBe(true);
 
-    // Attempted tampering with locked credential or verification status fields
+    // Enforces 500-char Bio cap for Profile Modal
+    expect(
+      profileUpdateSchema.safeParse({
+        ...validPayload,
+        bio: "x".repeat(501),
+      }).success
+    ).toBe(false);
+
+    // Attempted tampering with locked credentials, stats, or status fields
     expect(
       profileUpdateSchema.safeParse({
         ...validPayload,
@@ -73,8 +89,30 @@ describe("Bar Credentials & Identity Validation", () => {
     expect(
       profileUpdateSchema.safeParse({
         ...validPayload,
+        rating: 5.0,
+      }).success
+    ).toBe(false);
+
+    expect(
+      profileUpdateSchema.safeParse({
+        ...validPayload,
         verificationStatus: "active",
       }).success
     ).toBe(false);
+  });
+
+  it("validates showcase case statuses and newest-first showcase ordering", () => {
+    expect(showcaseStatusUpdateSchema.safeParse({ status: "new_inquiry" }).success).toBe(true);
+    expect(showcaseStatusUpdateSchema.safeParse({ status: "active" }).success).toBe(true);
+    expect(showcaseStatusUpdateSchema.safeParse({ status: "closed" }).success).toBe(true);
+    expect(showcaseStatusUpdateSchema.safeParse({ status: "invalid" }).success).toBe(false);
+
+    expect(DEFAULT_SHOWCASE_CASES.length).toBeGreaterThanOrEqual(6);
+    for (let i = 1; i < DEFAULT_SHOWCASE_CASES.length; i++) {
+      expect(
+        Date.parse(DEFAULT_SHOWCASE_CASES[i - 1].received_at) >=
+          Date.parse(DEFAULT_SHOWCASE_CASES[i].received_at)
+      ).toBe(true);
+    }
   });
 });

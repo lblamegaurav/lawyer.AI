@@ -1,0 +1,126 @@
+import crypto from "node:crypto";
+import type {
+  CaseShowcaseRecord,
+  CaseShowcaseStatus,
+} from "@/lib/auth/lawyer-session";
+import { DEFAULT_SHOWCASE_CASES } from "@/lib/constants/legal-data";
+import { isSupabaseConfigured } from "@/lib/env";
+import { mutateLocalDb } from "@/lib/local-store/db";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+
+function buildSeedRows(lawyerProfileId: string): CaseShowcaseRecord[] {
+  const nowIso = new Date().toISOString();
+  return DEFAULT_SHOWCASE_CASES.map((item) => ({
+    id: crypto.randomUUID(),
+    lawyer_profile_id: lawyerProfileId,
+    case_ref: item.case_ref,
+    title: item.title,
+    client_name: item.client_name,
+    client_city: item.client_city,
+    practice_area: item.practice_area,
+    received_at: item.received_at,
+    court_level: item.court_level,
+    status: item.status,
+    summary: item.summary,
+    key_facts: item.key_facts,
+    is_showcase: true,
+    created_at: nowIso,
+    updated_at: nowIso,
+  }));
+}
+
+export async function getLawyerShowcaseCases(
+  lawyerProfileId: string
+): Promise<CaseShowcaseRecord[]> {
+  if (!isSupabaseConfigured()) {
+    return mutateLocalDb((db) => {
+      const existing = db.cases_showcase.filter(
+        (c) => c.lawyer_profile_id === lawyerProfileId
+      );
+      if (existing.length === 0) {
+        const seeded = buildSeedRows(lawyerProfileId);
+        db.cases_showcase.push(...seeded);
+        return [...seeded].sort((a, b) =>
+          b.received_at.localeCompare(a.received_at)
+        );
+      }
+      return [...existing].sort((a, b) =>
+        b.received_at.localeCompare(a.received_at)
+      );
+    });
+  }
+
+  const adminClient = createSupabaseAdminClient();
+  const { data: existing, error } = await adminClient
+    .from("cases_showcase")
+    .select("*")
+    .eq("lawyer_profile_id", lawyerProfileId)
+    .order("received_at", { ascending: false });
+
+  if (error) {
+    // Graceful fallback to read-only showcase template if 0002 migration hasn't run yet
+    return buildSeedRows(lawyerProfileId);
+  }
+
+  if (!existing || existing.length === 0) {
+    const seeded = buildSeedRows(lawyerProfileId).map((row) => ({
+      lawyer_profile_id: row.lawyer_profile_id,
+      case_ref: row.case_ref,
+      title: row.title,
+      client_name: row.client_name,
+      client_city: row.client_city,
+      practice_area: row.practice_area,
+      received_at: row.received_at,
+      court_level: row.court_level,
+      status: row.status,
+      summary: row.summary,
+      key_facts: row.key_facts,
+      is_showcase: true,
+    }));
+
+    const { data: inserted, error: insertErr } = await adminClient
+      .from("cases_showcase")
+      .insert(seeded)
+      .select("*")
+      .order("received_at", { ascending: false });
+
+    if (insertErr || !inserted) {
+      return buildSeedRows(lawyerProfileId);
+    }
+    return inserted as CaseShowcaseRecord[];
+  }
+
+  return existing as CaseShowcaseRecord[];
+}
+
+export async function updateLawyerShowcaseCaseStatus(
+  lawyerProfileId: string,
+  caseId: string,
+  status: CaseShowcaseStatus
+): Promise<CaseShowcaseRecord | null> {
+  if (!isSupabaseConfigured()) {
+    return mutateLocalDb((db) => {
+      const target = db.cases_showcase.find(
+        (c) => c.id === caseId && c.lawyer_profile_id === lawyerProfileId
+      );
+      if (!target) return null;
+      target.status = status;
+      target.updated_at = new Date().toISOString();
+      return { ...target };
+    });
+  }
+
+  const adminClient = createSupabaseAdminClient();
+  const { data, error } = await adminClient
+    .from("cases_showcase")
+    .update({ status })
+    .eq("id", caseId)
+    .eq("lawyer_profile_id", lawyerProfileId)
+    .select("*")
+    .maybeSingle();
+
+  if (error || !data) {
+    return null;
+  }
+  return data as CaseShowcaseRecord;
+}
