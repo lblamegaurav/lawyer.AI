@@ -43,6 +43,8 @@ export interface PendingLoginChallenge {
   email: string;
   channel: "email" | "sms";
   target: string;
+  otpHash?: string;
+  verificationStatus?: VerificationStatus;
   accessToken?: string;
   refreshToken?: string;
   exp: number;
@@ -189,6 +191,8 @@ export async function POST(request: Request) {
             email: resolvedUser.email,
             channel: otpChannel,
             target,
+            otpHash,
+            verificationStatus: resolvedUser.verification_status,
             exp: Math.floor(Date.now() / 1000) + 5 * 60,
           },
           secret

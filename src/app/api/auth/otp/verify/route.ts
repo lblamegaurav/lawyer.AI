@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { otpVerifySchema } from "@/lib/validation/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -7,6 +8,10 @@ import {
   createOtpVerificationToken,
   hashOtpCode,
 } from "@/lib/security/crypto";
+import {
+  getOtpChallengeCookieName,
+  unsealOtpChallengeCookie,
+} from "@/lib/security/otp-challenge";
 import { mutateLocalDb } from "@/lib/local-store/db";
 
 export async function POST(request: Request) {
@@ -24,6 +29,15 @@ export async function POST(request: Request) {
     const secret = getOtpSigningSecret();
 
     if (!isSupabaseConfigured()) {
+      const cookieStore = await cookies();
+      const challengeCookieName = getOtpChallengeCookieName(purpose, channel);
+      const sealedChallenge = unsealOtpChallengeCookie(
+        cookieStore.get(challengeCookieName)?.value,
+        { channel, purpose, target },
+        secret
+      );
+      const candidateHash = hashOtpCode({ channel, purpose, target, code, secret });
+
       const result = await mutateLocalDb((db) => {
         const challenge = [...db.otp_verifications]
           .reverse()
@@ -34,6 +48,27 @@ export async function POST(request: Request) {
               o.target === target &&
               o.verified_at === null
           );
+
+        const useSealedFallback =
+          sealedChallenge !== null &&
+          (!challenge ||
+            sealedChallenge.expiresAtMs > Date.parse(challenge.expires_at) + 1000);
+
+        if (useSealedFallback) {
+          if (sealedChallenge.expiresAtMs <= Date.now()) {
+            return {
+              status: 400,
+              error: "Verification code expired. Please request a new OTP.",
+            };
+          }
+          if (!constantTimeEqual(candidateHash, sealedChallenge.otpHash)) {
+            return {
+              status: 400,
+              error: "Invalid 6-digit OTP code. Please verify and try again.",
+            };
+          }
+          return { status: 200, error: null };
+        }
 
         if (!challenge) {
           return {
@@ -54,7 +89,6 @@ export async function POST(request: Request) {
           };
         }
 
-        const candidateHash = hashOtpCode({ channel, purpose, target, code, secret });
         if (!constantTimeEqual(candidateHash, challenge.otp_hash)) {
           challenge.attempts += 1;
           const remaining = Math.max(0, challenge.max_attempts - challenge.attempts);
@@ -77,7 +111,9 @@ export async function POST(request: Request) {
         secret,
         30 * 60
       );
-      return NextResponse.json({ verified: true, verificationToken });
+      const response = NextResponse.json({ verified: true, verificationToken });
+      response.cookies.delete(challengeCookieName);
+      return response;
     }
 
     const adminClient = createSupabaseAdminClient();

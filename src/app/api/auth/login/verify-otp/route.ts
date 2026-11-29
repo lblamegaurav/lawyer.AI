@@ -53,6 +53,14 @@ export async function POST(request: Request) {
     }
 
     if (!isSupabaseConfigured()) {
+      const candidateHash = hashOtpCode({
+        channel: challenge.channel,
+        purpose: "login_2fa",
+        target: challenge.target,
+        code: parsed.data.code,
+        secret,
+      });
+
       const verifyResult = await mutateLocalDb((db) => {
         const otpRow = [...db.otp_verifications]
           .reverse()
@@ -63,6 +71,24 @@ export async function POST(request: Request) {
               o.target === challenge.target &&
               o.verified_at === null
           );
+
+        if (!otpRow && challenge.otpHash) {
+          if (!constantTimeEqual(candidateHash, challenge.otpHash)) {
+            return {
+              statusCode: 400,
+              error: "Incorrect 6-digit verification code.",
+              verificationStatus: "pending" as VerificationStatus,
+            };
+          }
+          const prof = db.lawyer_profiles.find((p) => p.user_id === challenge.userId);
+          return {
+            statusCode: 200,
+            error: null,
+            verificationStatus: (prof?.verification_status ??
+              challenge.verificationStatus ??
+              "pending") as VerificationStatus,
+          };
+        }
 
         if (!otpRow || Date.parse(otpRow.expires_at) <= Date.now()) {
           return {
@@ -78,14 +104,6 @@ export async function POST(request: Request) {
             verificationStatus: "pending" as VerificationStatus,
           };
         }
-
-        const candidateHash = hashOtpCode({
-          channel: challenge.channel,
-          purpose: "login_2fa",
-          target: challenge.target,
-          code: parsed.data.code,
-          secret,
-        });
 
         if (!constantTimeEqual(candidateHash, otpRow.otp_hash)) {
           otpRow.attempts += 1;

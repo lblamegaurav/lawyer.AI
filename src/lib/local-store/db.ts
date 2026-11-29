@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import fsp from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
@@ -93,8 +94,13 @@ export interface LocalRegistryDb {
   admin_login_attempts: LocalAdminAttemptRow[];
 }
 
-function getDataRoot(): string {
-  return process.env.LOCAL_DATA_DIR?.trim() || path.join(process.cwd(), ".local-data");
+export function getDataRoot(): string {
+  const configured = process.env.LOCAL_DATA_DIR?.trim();
+  if (configured) return configured;
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    return path.join(os.tmpdir(), "lexverify-local-data");
+  }
+  return path.join(process.cwd(), ".local-data");
 }
 
 function getDbFilePath(): string {
