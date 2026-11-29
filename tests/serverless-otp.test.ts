@@ -1,7 +1,14 @@
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { getDataRoot } from "@/lib/local-store/db";
+import { z } from "zod";
+import { deterministicUuid } from "@/lib/cases/workspace-seeds";
+import { hydrateLocalDbWithSnapshot } from "@/lib/local-store/browser-sync";
+import {
+  getDataRoot,
+  makeDefaultProfile,
+  type LocalRegistryDb,
+} from "@/lib/local-store/db";
 import { hashOtpCode } from "@/lib/security/crypto";
 import {
   getOtpChallengeCookieName,
@@ -119,5 +126,77 @@ describe("Serverless storage & OTP challenge cookie fallback", () => {
         SECRET
       )
     ).toBeNull();
+  });
+
+  it("hydrates empty local /tmp DB across serverless containers without downgrading newer state", () => {
+    const emptyDb = (): LocalRegistryDb => ({
+      users: [],
+      client_users: [],
+      lawyer_profiles: [],
+      lawyer_documents: [],
+      cases_showcase: [],
+      case_documents: [],
+      case_workspaces: [],
+      client_ai_conversations: [],
+      admin_audit_logs: [],
+      otp_verifications: [],
+      admin_login_attempts: [],
+    });
+
+    const userId = "11111111-1111-4111-8111-111111111111";
+    const pendingProfile = makeDefaultProfile({
+      userId,
+      stateBarCouncil: "Bar Council of Himachal Pradesh",
+      barEnrollmentNumber: "HP/01/2019",
+      copNumber: "COP/HP/2019/001",
+      yearOfEnrollment: 2019,
+    });
+    pendingProfile.updated_at = "2026-11-29T03:00:00.000Z";
+
+    const activeProfile = {
+      ...pendingProfile,
+      verification_status: "active" as const,
+      verified_at: "2026-11-29T03:05:00.000Z",
+      updated_at: "2026-11-29T03:05:00.000Z",
+    };
+
+    const db = emptyDb();
+    const pendingSnap = {
+      v: 1 as const,
+      user: {
+        id: userId,
+        full_name: "Advocate Gaurav Morya",
+        email: "counsel@chambers.in",
+        mobile_number: "+919876543210",
+        password_hash: "scrypt$hash",
+        role: "lawyer" as const,
+        email_verified: true,
+        mobile_verified: true,
+        created_at: "2026-11-29T03:00:00.000Z",
+      },
+      profile: pendingProfile,
+      documents: [],
+    };
+
+    expect(hydrateLocalDbWithSnapshot(db, pendingSnap)).toBe(true);
+    expect(db.lawyer_profiles[0]?.verification_status).toBe("pending");
+
+    // Newer active snapshot upgrades local store cleanly
+    const activeSnap = { ...pendingSnap, profile: activeProfile };
+    expect(hydrateLocalDbWithSnapshot(db, activeSnap)).toBe(true);
+    expect(db.lawyer_profiles[0]?.verification_status).toBe("active");
+
+    // Older pending snapshot must NEVER overwrite newer active record
+    expect(hydrateLocalDbWithSnapshot(db, pendingSnap)).toBe(false);
+    expect(db.lawyer_profiles[0]?.verification_status).toBe("active");
+  });
+
+  it("generates deterministic UUIDv4-formatted showcase case IDs across containers", () => {
+    const a = deterministicUuid("case:prof-1:LEX-2026-0418");
+    const b = deterministicUuid("case:prof-1:LEX-2026-0418");
+    const c = deterministicUuid("case:prof-2:LEX-2026-0418");
+    expect(a).toBe(b);
+    expect(a).not.toBe(c);
+    expect(z.string().uuid().safeParse(a).success).toBe(true);
   });
 });

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { PortalHeader } from "@/components/ui/PortalHeader";
 import {
   getAuthenticatedLawyerContext,
@@ -9,6 +10,7 @@ import {
 import { getAuthenticatedClientUser } from "@/lib/auth/user-session";
 
 async function PortalEntrySelector() {
+  await connection();
   const lawyerContext = await getAuthenticatedLawyerContext();
   if (lawyerContext) {
     redirect(getStatusRedirectPath(lawyerContext.profile.verification_status));

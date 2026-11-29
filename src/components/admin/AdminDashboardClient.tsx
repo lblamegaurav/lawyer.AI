@@ -9,6 +9,7 @@ import {
   VerificationInspector,
   type AdminLawyerRow,
 } from "@/components/admin/VerificationInspector";
+import { navigateAfterSessionChange } from "@/lib/ui/format";
 
 type TabKey = "pending" | "active" | "rejected" | "suspended";
 
@@ -76,8 +77,7 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
 
   async function handleLogout() {
     await fetch("/api/admin/logout", { method: "POST" });
-    router.push("/admin");
-    router.refresh();
+    navigateAfterSessionChange("/admin");
   }
 
   const selectedLawyer = lawyers.find((l) => l.id === selectedId) ?? null;

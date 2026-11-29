@@ -3,6 +3,7 @@ import { requireAdminSessionFromRequest } from "@/lib/security/admin-session";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/env";
 import { readLocalDb } from "@/lib/local-store/db";
+import { syncLocalDbFromBrowserCookies } from "@/lib/local-store/browser-sync";
 
 export async function GET(request: NextRequest) {
   const admin = await requireAdminSessionFromRequest(request);
@@ -15,6 +16,7 @@ export async function GET(request: NextRequest) {
     const query = (request.nextUrl.searchParams.get("q") ?? "").trim().toLowerCase();
 
     if (!isSupabaseConfigured()) {
+      await syncLocalDbFromBrowserCookies();
       const db = await readLocalDb();
       const metrics = {
         pending: db.lawyer_profiles.filter((p) => p.verification_status === "pending")

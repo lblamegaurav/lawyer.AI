@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { VerifiedDashboardClient } from "@/components/lawyer/VerifiedDashboardClient";
 import { requireLawyerRouteAccess } from "@/lib/auth/lawyer-session";
 import { getLawyerShowcaseCases } from "@/lib/cases/showcase";
@@ -8,6 +9,7 @@ async function VerifiedDashboardContent({
 }: {
   searchParams: Promise<{ profile?: string }>;
 }) {
+  await connection();
   const context = await requireLawyerRouteAccess(["active"]);
   const [cases, params] = await Promise.all([
     getLawyerShowcaseCases(context.profile.id),

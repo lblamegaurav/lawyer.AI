@@ -20,8 +20,13 @@ import {
 import {
   LOCAL_LAWYER_SESSION_COOKIE,
   mutateLocalDb,
+  readLocalDb,
   signLocalLawyerSessionJwt,
 } from "@/lib/local-store/db";
+import {
+  refreshLawyerSyncCookies,
+  syncLocalDbFromBrowserCookies,
+} from "@/lib/local-store/browser-sync";
 
 export async function POST(request: Request) {
   try {
@@ -53,6 +58,7 @@ export async function POST(request: Request) {
     }
 
     if (!isSupabaseConfigured()) {
+      await syncLocalDbFromBrowserCookies(challenge.userId);
       const candidateHash = hashOtpCode({
         channel: challenge.channel,
         purpose: "login_2fa",
@@ -130,6 +136,7 @@ export async function POST(request: Request) {
         );
       }
 
+      const latestDb = await readLocalDb();
       const sessionToken = await signLocalLawyerSessionJwt(challenge.userId);
       const response = NextResponse.json({
         status: verifyResult.verificationStatus,
@@ -145,6 +152,7 @@ export async function POST(request: Request) {
         path: "/",
         maxAge: 7 * 24 * 60 * 60,
       });
+      await refreshLawyerSyncCookies(response, request, latestDb, challenge.userId);
       return response;
     }
 

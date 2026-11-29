@@ -6,6 +6,7 @@ import {
   LOCAL_LAWYER_SESSION_COOKIE,
   LOCAL_USER_SESSION_COOKIE,
 } from "@/lib/local-store/db";
+import { clearLawyerContextCookie } from "@/lib/local-store/browser-sync";
 
 export async function POST() {
   try {
@@ -17,6 +18,7 @@ export async function POST() {
     response.cookies.delete(LOGIN_CHALLENGE_COOKIE);
     response.cookies.delete(LOCAL_LAWYER_SESSION_COOKIE);
     response.cookies.delete(LOCAL_USER_SESSION_COOKIE);
+    clearLawyerContextCookie(response);
     return response;
   } catch (err) {
     return NextResponse.json(

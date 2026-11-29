@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { z } from "zod";
 import { requireClientUserRouteAccess } from "@/lib/auth/user-session";
 import { getClientCaseById } from "@/lib/user/portal";
@@ -10,6 +11,7 @@ async function ClientCaseWorkspaceLoader({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await connection();
   const [user, resolvedParams] = await Promise.all([
     requireClientUserRouteAccess(),
     params,

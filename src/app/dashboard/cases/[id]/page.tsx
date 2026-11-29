@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { z } from "zod";
 import { requireLawyerRouteAccess } from "@/lib/auth/lawyer-session";
 import { getCaseWorkspaceBundle } from "@/lib/cases/workspace";
@@ -10,6 +11,7 @@ async function CaseWorkspaceContent({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await connection();
   const [context, resolvedParams] = await Promise.all([
     requireLawyerRouteAccess(["active"]),
     params,

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { Mail, Phone, ShieldOff } from "lucide-react";
 import { PortalHeader } from "@/components/ui/PortalHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -7,6 +8,7 @@ import { requireLawyerRouteAccess } from "@/lib/auth/lawyer-session";
 import { getSupportContact } from "@/lib/env";
 
 async function SuspendedContent() {
+  await connection();
   const context = await requireLawyerRouteAccess(["suspended"]);
   const support = getSupportContact();
 

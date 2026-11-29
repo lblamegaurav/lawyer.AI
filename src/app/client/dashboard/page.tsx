@@ -1,9 +1,11 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { requireClientUserRouteAccess } from "@/lib/auth/user-session";
 import { getClientUserCases, listVerifiedLawyersForUser } from "@/lib/user/portal";
 import { UserPortalClient } from "@/components/user/UserPortalClient";
 
 async function ClientDashboardLoader() {
+  await connection();
   const user = await requireClientUserRouteAccess();
   const [cases, verifiedLawyers] = await Promise.all([
     getClientUserCases(user.id),

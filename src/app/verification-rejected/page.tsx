@@ -1,9 +1,11 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { PortalHeader } from "@/components/ui/PortalHeader";
 import { VerificationRejectedForm } from "@/components/lawyer/VerificationRejectedForm";
 import { requireLawyerRouteAccess } from "@/lib/auth/lawyer-session";
 
 async function RejectedContent() {
+  await connection();
   const context = await requireLawyerRouteAccess(["rejected"]);
   return (
     <>

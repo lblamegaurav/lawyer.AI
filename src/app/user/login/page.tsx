@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { PortalHeader } from "@/components/ui/PortalHeader";
 import { UserGoogleLoginCard } from "@/components/auth/UserGoogleLoginCard";
 import {
@@ -13,6 +14,7 @@ async function UserLoginContent({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
+  await connection();
   const lawyerContext = await getAuthenticatedLawyerContext();
   if (lawyerContext) {
     redirect(getStatusRedirectPath(lawyerContext.profile.verification_status));

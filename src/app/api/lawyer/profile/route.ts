@@ -4,6 +4,10 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/env";
 import { profileUpdateSchema } from "@/lib/validation/profile";
 import { mutateLocalDb, readLocalDb } from "@/lib/local-store/db";
+import {
+  refreshLawyerSyncCookies,
+  syncLocalDbFromBrowserCookies,
+} from "@/lib/local-store/browser-sync";
 
 export async function GET() {
   try {
@@ -13,6 +17,7 @@ export async function GET() {
     }
 
     if (!isSupabaseConfigured()) {
+      await syncLocalDbFromBrowserCookies(userId);
       const db = await readLocalDb();
       const user = db.users.find((u) => u.id === userId);
       const profile = db.lawyer_profiles.find((p) => p.user_id === userId);
@@ -86,6 +91,7 @@ export async function PATCH(request: Request) {
     const input = parsed.data;
 
     if (!isSupabaseConfigured()) {
+      await syncLocalDbFromBrowserCookies(userId);
       const result = await mutateLocalDb((db) => {
         const profile = db.lawyer_profiles.find((p) => p.user_id === userId);
         if (!profile) {
@@ -132,7 +138,10 @@ export async function PATCH(request: Request) {
       if (result.error) {
         return NextResponse.json({ error: result.error }, { status: result.status });
       }
-      return NextResponse.json({ profile: result.profile });
+      const latestDb = await readLocalDb();
+      const response = NextResponse.json({ profile: result.profile });
+      await refreshLawyerSyncCookies(response, request, latestDb, userId);
+      return response;
     }
 
     const adminClient = createSupabaseAdminClient();

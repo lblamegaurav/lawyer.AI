@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { AdminLoginGate } from "@/components/admin/AdminLoginGate";
 import { requireAdminSessionFromRequest } from "@/lib/security/admin-session";
 
 async function AdminGateWrapper() {
+  await connection();
   const session = await requireAdminSessionFromRequest();
   if (session) {
     redirect("/admin/dashboard");

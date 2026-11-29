@@ -1,18 +1,20 @@
-import crypto from "node:crypto";
 import type {
   CaseShowcaseRecord,
   CaseShowcaseStatus,
 } from "@/lib/auth/lawyer-session";
 import { DEFAULT_SHOWCASE_CASES } from "@/lib/constants/legal-data";
-import { buildCaseDocumentsSeed, buildCaseWorkspaceSeed } from "@/lib/cases/workspace-seeds";
+import {
+  buildCaseDocumentsSeed,
+  buildCaseWorkspaceSeed,
+  deterministicUuid,
+} from "@/lib/cases/workspace-seeds";
 import { isSupabaseConfigured } from "@/lib/env";
 import { mutateLocalDb } from "@/lib/local-store/db";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 function buildSeedRows(lawyerProfileId: string): CaseShowcaseRecord[] {
-  const nowIso = new Date().toISOString();
   return DEFAULT_SHOWCASE_CASES.map((item) => ({
-    id: crypto.randomUUID(),
+    id: deterministicUuid(`case:${lawyerProfileId}:${item.case_ref}`),
     lawyer_profile_id: lawyerProfileId,
     client_user_id: null,
     case_ref: item.case_ref,
@@ -26,8 +28,8 @@ function buildSeedRows(lawyerProfileId: string): CaseShowcaseRecord[] {
     summary: item.summary,
     key_facts: item.key_facts,
     is_showcase: true,
-    created_at: nowIso,
-    updated_at: nowIso,
+    created_at: item.received_at,
+    updated_at: item.received_at,
   }));
 }
 

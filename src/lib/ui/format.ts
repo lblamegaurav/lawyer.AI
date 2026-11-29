@@ -33,3 +33,8 @@ export function formatTimeShort(iso: string): string {
     timeZone: "Asia/Kolkata",
   });
 }
+
+/** Performs a full document navigation after auth cookie changes so Next 16 RSC caches never serve stale shells. */
+export function navigateAfterSessionChange(path: string): void {
+  window.location.assign(path);
+}

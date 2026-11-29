@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { ArrowLeft } from "lucide-react";
 import { AuthPalette } from "@/components/auth/AuthPalette";
 import { PortalHeader } from "@/components/ui/PortalHeader";
@@ -11,6 +12,7 @@ import {
 import { getAuthenticatedClientUser } from "@/lib/auth/user-session";
 
 async function LawyerPortalGate() {
+  await connection();
   const lawyerContext = await getAuthenticatedLawyerContext();
   if (lawyerContext) {
     redirect(getStatusRedirectPath(lawyerContext.profile.verification_status));

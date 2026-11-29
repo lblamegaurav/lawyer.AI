@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Briefcase,
@@ -38,7 +37,11 @@ import {
   PREFERRED_STATE_OPTIONS,
 } from "@/lib/constants/legal-data";
 import { MicroLabel } from "@/components/ui/MicroLabel";
-import { formatAdvocateDisplayName, getLawyerInitials } from "@/lib/ui/format";
+import {
+  formatAdvocateDisplayName,
+  getLawyerInitials,
+  navigateAfterSessionChange,
+} from "@/lib/ui/format";
 
 type ModalSection = "basics" | "practice" | "credentials";
 
@@ -79,7 +82,6 @@ export function ProfileEditorModal({
   onProfileSaved: (updated: LawyerProfileRecord, message: string) => void;
   onClose: () => void;
 }) {
-  const router = useRouter();
   const { user, profile } = context;
   const currentYear = new Date().getFullYear();
   const yearsExperience = Math.max(0, currentYear - profile.year_of_enrollment);
@@ -249,8 +251,7 @@ export function ProfileEditorModal({
     try {
       await fetch("/api/auth/logout", { method: "POST" });
       onClose();
-      router.push("/");
-      router.refresh();
+      navigateAfterSessionChange("/");
     } catch {
       setError("Unable to sign out right now. Please try again.");
       setLoggingOut(false);

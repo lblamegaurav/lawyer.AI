@@ -1,18 +1,17 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { AlertCircle, FileCheck2, RefreshCw, Upload } from "lucide-react";
 import type { LawyerContext } from "@/lib/auth/lawyer-session";
 import { INDIAN_STATE_BAR_COUNCILS } from "@/lib/constants/legal-data";
 import { MicroLabel } from "@/components/ui/MicroLabel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { navigateAfterSessionChange } from "@/lib/ui/format";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIME_LIST = ["application/pdf", "image/jpeg", "image/png"];
 
 export function VerificationRejectedForm({ context }: { context: LawyerContext }) {
-  const router = useRouter();
   const { user, profile } = context;
   const currentYear = new Date().getFullYear();
 
@@ -83,8 +82,7 @@ export function VerificationRejectedForm({ context }: { context: LawyerContext }
         return;
       }
 
-      router.push(data.redirectTo || "/verification-pending");
-      router.refresh();
+      navigateAfterSessionChange(data.redirectTo || "/verification-pending");
     } catch {
       setError("Network error while resubmitting verification dossier.");
     } finally {

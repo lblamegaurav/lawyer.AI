@@ -10,6 +10,7 @@ import {
   verifyLocalClientUserJwt,
   verifyLocalLawyerSessionJwt,
 } from "@/lib/local-store/db";
+import { syncLocalDbFromBrowserCookies } from "@/lib/local-store/browser-sync";
 
 export type VerificationStatus = "pending" | "active" | "rejected" | "suspended";
 export type CaseShowcaseStatus = "new_inquiry" | "active" | "closed";
@@ -139,6 +140,7 @@ export async function getAuthenticatedLawyerContext(): Promise<LawyerContext | n
   if (!userId) return null;
 
   if (!isSupabaseConfigured()) {
+    await syncLocalDbFromBrowserCookies(userId);
     const db = await readLocalDb();
     const userRow = db.users.find((u) => u.id === userId);
     const profileRow = db.lawyer_profiles.find((p) => p.user_id === userId);

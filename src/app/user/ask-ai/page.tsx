@@ -1,9 +1,11 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { requireClientUserRouteAccess } from "@/lib/auth/user-session";
 import { getClientUserCases, listClientAiConversations } from "@/lib/user/portal";
 import { UserAskAiClient } from "@/components/user/UserAskAiClient";
 
 async function UserAskAiContent() {
+  await connection();
   const user = await requireClientUserRouteAccess();
   const [cases, conversations] = await Promise.all([
     getClientUserCases(user.id),

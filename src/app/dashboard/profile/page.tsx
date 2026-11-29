@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { requireLawyerRouteAccess } from "@/lib/auth/lawyer-session";
 
 async function ProfileRedirect() {
+  await connection();
   await requireLawyerRouteAccess(["active"]);
   redirect("/dashboard?profile=open");
   return null;

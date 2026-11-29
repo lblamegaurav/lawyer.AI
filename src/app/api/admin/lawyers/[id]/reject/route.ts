@@ -10,7 +10,11 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { extractClientIp } from "@/lib/security/admin-rate-limit";
 import { dispatchVerificationDecisionNotification } from "@/lib/notifications/dispatcher";
 import { isSupabaseConfigured } from "@/lib/env";
-import { mutateLocalDb } from "@/lib/local-store/db";
+import { mutateLocalDb, readLocalDb } from "@/lib/local-store/db";
+import {
+  refreshLawyerSyncCookies,
+  syncLocalDbFromBrowserCookies,
+} from "@/lib/local-store/browser-sync";
 
 export async function POST(
   request: NextRequest,
@@ -43,6 +47,7 @@ export async function POST(
     const nowIso = new Date().toISOString();
 
     if (!isSupabaseConfigured()) {
+      await syncLocalDbFromBrowserCookies();
       const result = await mutateLocalDb((db) => {
         const profile = db.lawyer_profiles.find((p) => p.id === id);
         if (!profile) {
@@ -94,11 +99,16 @@ export async function POST(
         reason: parsed.data.reason,
       });
 
-      return NextResponse.json({
+      const latestDb = await readLocalDb();
+      const response = NextResponse.json({
         status: "rejected",
         rejectedAt: nowIso,
         notification,
       });
+      await refreshLawyerSyncCookies(response, request, latestDb, result.user.id, {
+        onlyUpdateCtxIfMatches: true,
+      });
+      return response;
     }
 
     const adminClient = createSupabaseAdminClient();

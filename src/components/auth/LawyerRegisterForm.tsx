@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { Check, FileCheck2, Lock, Send, Upload } from "lucide-react";
 import { INDIAN_STATE_BAR_COUNCILS } from "@/lib/constants/legal-data";
 import { MicroLabel } from "@/components/ui/MicroLabel";
+import { navigateAfterSessionChange } from "@/lib/ui/format";
 import {
   BAR_ENROLLMENT_REGEX,
   COP_NUMBER_REGEX,
@@ -44,7 +44,6 @@ const INITIAL_OTP_STATE: OtpState = {
 };
 
 export function LawyerRegisterForm() {
-  const router = useRouter();
   const currentYear = new Date().getFullYear();
 
   // 01 / IDENTITY & CONTACT
@@ -291,8 +290,7 @@ export function LawyerRegisterForm() {
         return;
       }
 
-      router.push(data.redirectTo || "/verification-pending");
-      router.refresh();
+      navigateAfterSessionChange(data.redirectTo || "/verification-pending");
     } catch {
       setFormError("Network error while submitting verification dossier.");
     } finally {

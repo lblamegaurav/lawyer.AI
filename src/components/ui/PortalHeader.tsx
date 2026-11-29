@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LogOut } from "lucide-react";
+import { navigateAfterSessionChange } from "@/lib/ui/format";
 
 export function PortalHeader({
   authenticatedUser,
@@ -20,15 +20,13 @@ export function PortalHeader({
   backHref?: string;
   backLabel?: string;
 }) {
-  const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
 
   async function handleSignOut() {
     setSigningOut(true);
     try {
       await fetch("/api/auth/logout", { method: "POST" });
-      router.push("/");
-      router.refresh();
+      navigateAfterSessionChange("/");
     } finally {
       setSigningOut(false);
     }

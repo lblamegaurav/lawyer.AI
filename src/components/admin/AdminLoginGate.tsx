@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { LockKeyhole, ShieldAlert } from "lucide-react";
 import { MicroLabel } from "@/components/ui/MicroLabel";
+import { navigateAfterSessionChange } from "@/lib/ui/format";
 
 export function AdminLoginGate() {
-  const router = useRouter();
-
   const [email, setEmail] = useState("");
   const [masterPassword, setMasterPassword] = useState("");
   const [pin, setPin] = useState("");
@@ -60,8 +58,7 @@ export function AdminLoginGate() {
         return;
       }
 
-      router.push(data.redirectTo || "/admin/dashboard");
-      router.refresh();
+      navigateAfterSessionChange(data.redirectTo || "/admin/dashboard");
     } catch {
       setError("Network error communicating with security gate.");
     } finally {

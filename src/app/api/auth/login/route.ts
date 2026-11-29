@@ -35,6 +35,10 @@ import {
   readLocalDb,
   signLocalLawyerSessionJwt,
 } from "@/lib/local-store/db";
+import {
+  refreshLawyerSyncCookies,
+  syncLocalDbFromBrowserCookies,
+} from "@/lib/local-store/browser-sync";
 
 export const LOGIN_CHALLENGE_COOKIE = "pending_login_challenge";
 
@@ -82,6 +86,7 @@ export async function POST(request: Request) {
     } | null = null;
 
     if (!useCloud) {
+      await syncLocalDbFromBrowserCookies();
       const db = await readLocalDb();
       let matchedUser = null as (typeof db.users)[number] | null;
 
@@ -234,6 +239,7 @@ export async function POST(request: Request) {
         path: "/",
         maxAge: 7 * 24 * 60 * 60,
       });
+      await refreshLawyerSyncCookies(response, request, db, resolvedUser.id);
       return response;
     }
 

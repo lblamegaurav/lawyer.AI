@@ -1,9 +1,11 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { PortalHeader } from "@/components/ui/PortalHeader";
 import { VerificationPendingDossier } from "@/components/lawyer/VerificationPendingDossier";
 import { requireLawyerRouteAccess } from "@/lib/auth/lawyer-session";
 
 async function PendingContent() {
+  await connection();
   const context = await requireLawyerRouteAccess(["pending"]);
   return (
     <>

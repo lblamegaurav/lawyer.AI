@@ -25,6 +25,10 @@ import {
   signLocalLawyerSessionJwt,
   writeVaultFile,
 } from "@/lib/local-store/db";
+import {
+  setLawyerContextCookie,
+  setLawyerRegistryCookie,
+} from "@/lib/local-store/browser-sync";
 
 export async function POST(request: Request) {
   const uploadedPaths: string[] = [];
@@ -140,36 +144,43 @@ export async function POST(request: Request) {
         await writeVaultFile(govtStoragePath, validatedGovtDoc.buffer);
         uploadedPaths.push(govtStoragePath);
 
-        const conflict = await mutateLocalDb((db) => {
+        const regResult = await mutateLocalDb((db) => {
           if (db.users.some((u) => u.email.toLowerCase() === fields.email)) {
-            return "An account with this email address already exists.";
+            return { conflict: "An account with this email address already exists.", snapshot: null };
           }
           if (db.users.some((u) => u.mobile_number === fields.mobileNumber)) {
-            return "An account with this mobile number already exists.";
+            return { conflict: "An account with this mobile number already exists.", snapshot: null };
           }
           if (
             db.lawyer_profiles.some(
               (p) => p.bar_enrollment_number === fields.barEnrollmentNumber
             )
           ) {
-            return `Bar Enrollment Number ${fields.barEnrollmentNumber} is already registered in the Registry.`;
+            return {
+              conflict: `Bar Enrollment Number ${fields.barEnrollmentNumber} is already registered in the Registry.`,
+              snapshot: null,
+            };
           }
           if (db.lawyer_profiles.some((p) => p.cop_number === fields.copNumber)) {
-            return `AIBE / COP Number ${fields.copNumber} is already registered.`;
+            return {
+              conflict: `AIBE / COP Number ${fields.copNumber} is already registered.`,
+              snapshot: null,
+            };
           }
 
           const nowIso = new Date().toISOString();
-          db.users.push({
+          const newUser = {
             id: userId,
             full_name: fields.fullName,
             email: fields.email,
             mobile_number: fields.mobileNumber,
             password_hash: hashScryptPassword(fields.password),
-            role: "lawyer",
+            role: "lawyer" as const,
             email_verified: true,
             mobile_verified: true,
             created_at: nowIso,
-          });
+          };
+          db.users.push(newUser);
 
           const profile = makeDefaultProfile({
             userId,
@@ -180,12 +191,12 @@ export async function POST(request: Request) {
           });
           db.lawyer_profiles.push(profile);
 
-          db.lawyer_documents.push(
+          const docs = [
             {
               id: crypto.randomUUID(),
               lawyer_profile_id: profile.id,
               user_id: userId,
-              document_type: "bar_certificate",
+              document_type: "bar_certificate" as const,
               storage_bucket: "local-vault",
               storage_path: barStoragePath,
               original_filename: validatedBarDoc.sanitizedOriginalName,
@@ -199,7 +210,7 @@ export async function POST(request: Request) {
               id: crypto.randomUUID(),
               lawyer_profile_id: profile.id,
               user_id: userId,
-              document_type: "govt_id",
+              document_type: "govt_id" as const,
               storage_bucket: "local-vault",
               storage_path: govtStoragePath,
               original_filename: validatedGovtDoc.sanitizedOriginalName,
@@ -208,15 +219,22 @@ export async function POST(request: Request) {
               sha256_checksum: validatedGovtDoc.sha256Checksum,
               is_current: true,
               uploaded_at: nowIso,
-            }
-          );
+            },
+          ];
+          db.lawyer_documents.push(...docs);
 
-          return null;
+          return {
+            conflict: null,
+            snapshot: { user: newUser, profile, documents: docs },
+          };
         });
 
-        if (conflict) {
+        if (regResult.conflict || !regResult.snapshot) {
           await removeVaultFiles(uploadedPaths);
-          return NextResponse.json({ error: conflict }, { status: 409 });
+          return NextResponse.json(
+            { error: regResult.conflict ?? "Registration conflict." },
+            { status: 409 }
+          );
         }
 
         const sessionToken = await signLocalLawyerSessionJwt(userId);
@@ -237,6 +255,8 @@ export async function POST(request: Request) {
           path: "/",
           maxAge: 7 * 24 * 60 * 60,
         });
+        setLawyerContextCookie(response, request, regResult.snapshot);
+        setLawyerRegistryCookie(response, request, regResult.snapshot);
         return response;
       } catch (localErr) {
         await removeVaultFiles(uploadedPaths);

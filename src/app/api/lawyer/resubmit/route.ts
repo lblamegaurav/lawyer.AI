@@ -11,9 +11,14 @@ import {
 } from "@/lib/security/file-validation";
 import {
   mutateLocalDb,
+  readLocalDb,
   removeVaultFiles,
   writeVaultFile,
 } from "@/lib/local-store/db";
+import {
+  refreshLawyerSyncCookies,
+  syncLocalDbFromBrowserCookies,
+} from "@/lib/local-store/browser-sync";
 
 export async function POST(request: Request) {
   const uploadedPaths: string[] = [];
@@ -76,6 +81,7 @@ export async function POST(request: Request) {
     const updates = parsedFields.data;
 
     if (!useCloud) {
+      await syncLocalDbFromBrowserCookies(userId);
       if (validatedBar) {
         const path = buildPrivateStoragePath(
           userId,
@@ -216,11 +222,14 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: result.error }, { status: result.status });
       }
 
-      return NextResponse.json({
+      const latestDb = await readLocalDb();
+      const response = NextResponse.json({
         status: "pending",
         resubmissionCount: result.resubmissionCount,
         redirectTo: "/verification-pending",
       });
+      await refreshLawyerSyncCookies(response, request, latestDb, userId);
+      return response;
     }
 
     const adminClient = createSupabaseAdminClient();

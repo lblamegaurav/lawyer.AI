@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowRight, KeyRound, ShieldCheck } from "lucide-react";
+import { navigateAfterSessionChange } from "@/lib/ui/format";
 
 export function LawyerLoginForm() {
-  const router = useRouter();
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -54,8 +53,7 @@ export function LawyerLoginForm() {
         return;
       }
 
-      router.push(data.redirectTo || "/dashboard");
-      router.refresh();
+      navigateAfterSessionChange(data.redirectTo || "/dashboard");
     } catch {
       setError("Network error while verifying credentials.");
     } finally {
@@ -81,8 +79,7 @@ export function LawyerLoginForm() {
         return;
       }
 
-      router.push(data.redirectTo || "/dashboard");
-      router.refresh();
+      navigateAfterSessionChange(data.redirectTo || "/dashboard");
     } catch {
       setError("Network error while verifying 6-digit OTP.");
     } finally {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { CheckCircle2, LogOut } from "lucide-react";
 import type {
   CaseShowcaseRecord,
@@ -10,7 +9,10 @@ import type {
 } from "@/lib/auth/lawyer-session";
 import { CaseLedger } from "@/components/lawyer/CaseLedger";
 import { ProfileEditorModal } from "@/components/lawyer/ProfileEditorModal";
-import { getLawyerInitials } from "@/lib/ui/format";
+import {
+  getLawyerInitials,
+  navigateAfterSessionChange,
+} from "@/lib/ui/format";
 
 export function VerifiedDashboardClient({
   initialContext,
@@ -21,8 +23,6 @@ export function VerifiedDashboardClient({
   initialCases: CaseShowcaseRecord[];
   initialOpenProfile?: boolean;
 }) {
-  const router = useRouter();
-
   const [context, setContext] = useState<LawyerContext>(initialContext);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(
     initialContext.profile.avatar_storage_path ? "/api/lawyer/avatar" : null
@@ -36,8 +36,7 @@ export function VerifiedDashboardClient({
     setSigningOut(true);
     try {
       await fetch("/api/auth/logout", { method: "POST" });
-      router.push("/");
-      router.refresh();
+      navigateAfterSessionChange("/");
     } finally {
       setSigningOut(false);
     }

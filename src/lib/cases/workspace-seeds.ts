@@ -440,15 +440,25 @@ function buildGenericTemplate(item: CaseShowcaseRecord): SeedTemplate {
   };
 }
 
+/** Generates a deterministic UUID v4-formatted identifier from a seed string. */
+export function deterministicUuid(seed: string): string {
+  const hash = crypto.createHash("sha256").update(seed).digest();
+  const bytes = Uint8Array.from(hash.subarray(0, 16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Buffer.from(bytes).toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+}
+
 export function buildCaseDocumentsSeed(
   caseItem: CaseShowcaseRecord,
   lawyerProfileId: string
 ): CaseDocumentRecord[] {
   const tpl = TEMPLATES_BY_REF[caseItem.case_ref] ?? buildGenericTemplate(caseItem);
-  const nowIso = new Date().toISOString();
+  const nowIso = caseItem.created_at || new Date(Date.UTC(2026, 10, 28, 12, 0, 0)).toISOString();
 
   return tpl.documents.map((doc) => ({
-    id: crypto.randomUUID(),
+    id: deterministicUuid(`doc:${caseItem.id}:${doc.title}`),
     case_id: caseItem.id,
     lawyer_profile_id: lawyerProfileId,
     client_user_id: caseItem.client_user_id ?? null,
@@ -474,18 +484,19 @@ export function buildCaseWorkspaceSeed(
   _documents: CaseDocumentRecord[]
 ): CaseWorkspaceState {
   const tpl = TEMPLATES_BY_REF[caseItem.case_ref] ?? buildGenericTemplate(caseItem);
-  const now = Date.now();
-  const nowIso = new Date(now).toISOString();
+  const anchorMs =
+    Date.parse(caseItem.received_at) || Date.UTC(2026, 10, 28, 12, 0, 0);
+  const nowIso = new Date(anchorMs).toISOString();
   void _documents;
 
-  const clientMessages: CaseClientMessage[] = tpl.client_messages.map((m) => ({
-    id: crypto.randomUUID(),
+  const clientMessages: CaseClientMessage[] = tpl.client_messages.map((m, idx) => ({
+    id: deterministicUuid(`msg:${caseItem.id}:${idx}:${m.sender}`),
     sender: m.sender,
     senderName: m.sender === "client" ? caseItem.client_name : "Advocate (You)",
     body: m.body,
     attachmentTitle: m.attachmentTitle ?? null,
     readStatus: m.readStatus,
-    createdAt: new Date(now - m.hoursAgo * 3600 * 1000).toISOString(),
+    createdAt: new Date(anchorMs - m.hoursAgo * 3600 * 1000).toISOString(),
   }));
 
   return {
@@ -496,13 +507,25 @@ export function buildCaseWorkspaceSeed(
     scratchpad: tpl.scratchpad,
     ai_messages: [],
     client_messages: clientMessages,
-    records: tpl.records.map((r) => ({ id: crypto.randomUUID(), ...r })),
-    results: tpl.results.map((r) => ({ id: crypto.randomUUID(), ...r })),
-    hearings: tpl.hearings.map((h) => ({ id: crypto.randomUUID(), ...h })),
-    appointments: tpl.appointments.map((a) => ({ id: crypto.randomUUID(), ...a })),
+    records: tpl.records.map((r, idx) => ({
+      id: deterministicUuid(`rec:${caseItem.id}:${idx}`),
+      ...r,
+    })),
+    results: tpl.results.map((r, idx) => ({
+      id: deterministicUuid(`res:${caseItem.id}:${idx}`),
+      ...r,
+    })),
+    hearings: tpl.hearings.map((h, idx) => ({
+      id: deterministicUuid(`hrg:${caseItem.id}:${idx}`),
+      ...h,
+    })),
+    appointments: tpl.appointments.map((a, idx) => ({
+      id: deterministicUuid(`apt:${caseItem.id}:${idx}`),
+      ...a,
+    })),
     saved_outputs: [
       {
-        id: crypto.randomUUID(),
+        id: deterministicUuid(`out:${caseItem.id}:0`),
         title: tpl.initialOutput.title,
         content: tpl.initialOutput.content,
         createdAt: nowIso,
