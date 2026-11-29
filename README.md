@@ -1,3 +1,12 @@
+https://lore-taupe.vercel.app/lawyer
+use for admin veification the ... 
+registrar@lexverify.in
+Admin@2026!LexVerify
+482910
+
+
+
+
 # LexVerify · Verified Lawyer & Isolated Admin Verification Portal
 
 A production-ready Next.js (App Router) + TypeScript + Tailwind CSS + Supabase portal featuring two isolated interfaces:
